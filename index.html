@@ -12,14 +12,97 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
+        :root {
+            --bg-body: #f4f6f8;
+            --bg-surface: #ffffff;
+            --bg-subtle: #eef1f4;
+            --bg-card-back: #f8fafc;
+            --text-main: #1f2937;
+            --text-sub: #4b5563;
+            --text-muted: #6b7280;
+            --border-color: #d1d5db;
+            --border-light: #e5e7eb;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+            --shadow-card: 0 4px 12px rgba(15,23,42,0.08);
+            --primary: #2563eb;
+            --primary-soft: #eff6ff;
+            --primary-border: #bfdbfe;
+            --primary-text: #1d4ed8;
+            --success: #16a34a;
+            --success-bg: #dcfce7;
+            --success-text: #166534;
+            --danger: #dc2626;
+            --danger-bg: #fee2e2;
+            --danger-text: #991b1b;
+            --warn-bg: #fef3c7;
+            --warn-text: #92400e;
+            --streak-bg: #fff3e0;
+            --streak-text: #c2410c;
+            --rush-accent: #d97706;
+            --quest-accent: #0d9488;
+            --spell-accent: #7c3aed;
+            --launch-bg: #f8fafc;
+            --launch-border: #e2e8f0;
+            --ai-bg: #f0f7ff;
+            --ai-border: #93c5fd;
+            --btn-sec-bg: #ffffff;
+            --btn-sec-text: #374151;
+            --btn-sec-border: #d1d5db;
+            --modal-backdrop: rgba(15,23,42,0.55);
+            --chart-grid: rgba(0,0,0,0.08);
+        }
+
+        body.dark-mode {
+            --bg-body: #0f172a;
+            --bg-surface: #1e293b;
+            --bg-subtle: #334155;
+            --bg-card-back: #172033;
+            --text-main: #f1f5f9;
+            --text-sub: #cbd5e1;
+            --text-muted: #94a3b8;
+            --border-color: #475569;
+            --border-light: #334155;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.35);
+            --shadow-card: 0 4px 14px rgba(0,0,0,0.45);
+            --primary: #3b82f6;
+            --primary-soft: #1e3a5f;
+            --primary-border: #2563eb;
+            --primary-text: #93c5fd;
+            --success: #16a34a;
+            --success-bg: #14532d;
+            --success-text: #bbf7d0;
+            --danger: #dc2626;
+            --danger-bg: #7f1d1d;
+            --danger-text: #fecaca;
+            --warn-bg: #451a03;
+            --warn-text: #fde68a;
+            --streak-bg: #431407;
+            --streak-text: #fdba74;
+            --launch-bg: #1e293b;
+            --launch-border: #334155;
+            --ai-bg: #172554;
+            --ai-border: #3b82f6;
+            --btn-sec-bg: #1e293b;
+            --btn-sec-text: #e2e8f0;
+            --btn-sec-border: #475569;
+            --modal-backdrop: rgba(0,0,0,0.72);
+            --chart-grid: rgba(255,255,255,0.12);
+        }
+
         /* 洗練されたデザインシステムをベースに最適化 */
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; display: flex; flex-direction: column; align-items: center; padding: 20px 15px; margin: 0; user-select: none; -webkit-user-select: none; }
-        h1 { color: #333; font-size: 1.5rem; text-align: center; margin-bottom: 5px; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-body); color: var(--text-main); display: flex; flex-direction: column; align-items: center; padding: 20px 15px; margin: 0; user-select: none; -webkit-user-select: none; transition: background-color 0.2s, color 0.2s; }
+        h1 { color: var(--text-main); font-size: 1.5rem; text-align: center; margin-bottom: 5px; }
         .view-section { display: none; width: 100%; max-width: 400px; }
+        .text-main { color: var(--text-main); }
+        .text-sub { color: var(--text-sub); }
+        .text-muted { color: var(--text-muted); }
+        .text-primary { color: var(--primary-text); }
+        .text-danger { color: var(--danger); }
+        .text-warn { color: var(--warn-text); }
         
         /* ログイン画面のスタイル */
-        .login-container { background: white; padding: 40px 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); text-align: center; margin-top: 60px; }
-        .btn-google { background-color: #4285F4; color: white; border: none; padding: 12px 24px; font-size: 1rem; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 25px; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .login-container { background: var(--bg-surface); padding: 40px 20px; border-radius: 15px; box-shadow: var(--shadow-card); text-align: center; margin-top: 60px; border: 1px solid var(--border-light); }
+        .btn-google { background-color: #4285F4; color: white; border: none; padding: 12px 24px; font-size: 1rem; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 25px; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: var(--shadow-sm); }
         
         /* 学習項目カードのスタイル（可変長対応） */
         .card-container { width: 100%; max-width: 400px; min-height: 240px; margin: 6px 0 14px 0; cursor: pointer; perspective: 1000px; }
@@ -27,109 +110,114 @@
         .card-container.flipped .card-inner { transform: rotateY(180deg); }
         
         /* CSS Gridを使ってカードの高さを内容に合わせて自動拡張 */
-        .card-front, .card-back { grid-area: 1 / 1; backface-visibility: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; border-radius: 15px; padding: 24px 20px; box-sizing: border-box; min-height: 240px; height: 100%; box-shadow: 0 4px 10px rgba(0,0,0,0.08); background-color: white; word-break: break-word; }
-        .card-back { transform: rotateY(180deg); background-color: #f8f9fa; }
+        .card-front, .card-back { grid-area: 1 / 1; backface-visibility: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; border-radius: 15px; padding: 24px 20px; box-sizing: border-box; min-height: 240px; height: 100%; box-shadow: var(--shadow-card); background-color: var(--bg-surface); border: 1px solid var(--border-light); word-break: break-word; }
+        .card-back { transform: rotateY(180deg); background-color: var(--bg-card-back); }
         
-        .word-text { font-size: 1.95rem; font-weight: bold; color: #333; margin: 0; line-height: 1.25; }
-        .meaning-text { font-size: 1.5rem; color: #007bff; font-weight: bold; margin: 0; line-height: 1.3; }
-        .card-back-subword { font-size: 0.92rem; color: #6c757d; font-weight: 600; line-height: 1.2; }
+        .word-text { font-size: 1.95rem; font-weight: bold; color: var(--text-main); margin: 0; line-height: 1.25; }
+        .meaning-text { font-size: 1.5rem; color: var(--primary-text); font-weight: bold; margin: 0; line-height: 1.3; }
+        .card-back-subword { font-size: 0.92rem; color: var(--text-muted); font-weight: 600; line-height: 1.2; }
         
-        /* 共通UIパーツ */
-        .btn { padding: 10px 18px; border: none; border-radius: 8px; font-size: 1rem; cursor: pointer; font-weight: bold; margin: 5px; transition: opacity 0.2s; box-sizing: border-box; }
+        /* 共通UIパーツ（主操作＝塗りつぶし / 副操作＝枠線のみ） */
+        .btn { padding: 10px 18px; border: 1px solid transparent; border-radius: 8px; font-size: 1rem; cursor: pointer; font-weight: bold; margin: 5px; transition: opacity 0.2s, background-color 0.15s; box-sizing: border-box; }
         .btn:active { opacity: 0.8; }
-        .btn-primary { background-color: #007bff; color: white; }
-        .btn-success { background-color: #28a745; color: white; }
-        .btn-danger { background-color: #dc3545; color: white; }
-        .btn-secondary { background-color: #6c757d; color: white; }
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-success { background-color: var(--success); color: white; }
+        .btn-danger { background-color: var(--danger); color: white; }
+        .btn-secondary { background-color: var(--btn-sec-bg); color: var(--btn-sec-text); border-color: var(--btn-sec-border); }
         
-        .form-group { background: white; padding: 15px; border-radius: 12px; margin-top: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); width: 100%; box-sizing: border-box; }
-        .form-group input { width: 100%; padding: 12px; margin: 8px 0; box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; font-size: 1rem; }
+        .form-group { background: var(--bg-surface); padding: 15px; border-radius: 12px; margin-top: 15px; box-shadow: var(--shadow-sm); border: 1px solid var(--border-light); width: 100%; box-sizing: border-box; }
+        .form-group input, .cat-title-input { width: 100%; padding: 12px; margin: 8px 0; box-sizing: border-box; border: 1px solid var(--border-color); border-radius: 6px; font-size: 1rem; background: var(--bg-surface); color: var(--text-main); }
+        .cat-title-input { flex: 1; padding: 10px; margin: 0; font-size: 1.1rem; font-weight: bold; border-radius: 8px; }
+        .ai-import-box { margin-top: 15px; background: var(--ai-bg); border: 2px dashed var(--ai-border); }
         
         /* 通知バナー */
-        .banner { position: fixed; top: -60px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 25px; color: white; font-weight: bold; transition: top 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 3000; box-shadow: 0 4px 10px rgba(0,0,0,0.15); font-size: 0.95rem; pointer-events: none; }
+        .banner { position: fixed; top: -60px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 25px; color: white; font-weight: bold; transition: top 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 3000; box-shadow: 0 4px 10px rgba(0,0,0,0.2); font-size: 0.95rem; pointer-events: none; }
         .banner.show { top: 20px; }
-        .banner.success { background-color: #28a745; }
-        .banner.error { background-color: #dc3545; }
+        .banner.success { background-color: var(--success); }
+        .banner.error { background-color: var(--danger); }
         
-        .nav-header { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 400px; margin-bottom: 10px; }
-        .lang-select-box { padding: 6px 12px; border-radius: 6px; border: 1px solid #ccc; font-size: 0.95rem; background: white; }
+        .nav-header { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 400px; margin-bottom: 10px; gap: 8px; }
+        .nav-header-actions { display: flex; align-items: center; gap: 6px; }
+        .lang-select-box { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color); font-size: 0.95rem; background: var(--bg-surface); color: var(--text-main); }
+        .btn-theme-toggle { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--btn-sec-border); background: var(--btn-sec-bg); color: var(--btn-sec-text); font-size: 1rem; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
         .controls { display: flex; justify-content: center; width: 100%; margin-top: 5px; box-sizing: border-box; }
         .word-list { margin-top: 15px; width: 100%; }
-        .word-item { background: white; padding: 14px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.04); }
+        .word-item { background: var(--bg-surface); padding: 14px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow-sm); border: 1px solid var(--border-light); }
         
         /* カテゴリーフォルダレイアウト */
         .folder-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-top: 10px; }
-        .folder-item { background: white; padding: 15px; border-radius: 10px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); cursor: pointer; font-weight: bold; color: #444; border: 2px solid transparent; transition: 0.2s; }
-        .folder-item:active { background: #f0f0f0; }
-        .folder-item.default { grid-column: span 2; background: #e3f2fd; color: #0056b3; border-color: #bbdefb; }
+        .folder-item { background: var(--bg-surface); padding: 14px 12px; border-radius: 12px; text-align: center; box-shadow: var(--shadow-sm); cursor: pointer; font-weight: bold; color: var(--text-main); border: 1px solid var(--border-light); transition: transform 0.08s, background-color 0.15s; display: flex; flex-direction: column; gap: 4px; }
+        .folder-item:active { transform: scale(0.98); background: var(--bg-subtle); }
+        .folder-item.default { grid-column: span 2; background: var(--primary-soft); color: var(--primary-text); border-color: var(--primary-border); }
+        .folder-item.is-empty { background: var(--bg-surface); color: var(--text-muted); border-style: dashed; border-color: var(--border-color); opacity: 0.78; box-shadow: none; }
         
         /* モーダル共通スタイル */
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: flex-start; overflow-y: auto; box-sizing: border-box; }
-        .modal-content { background: #f0f2f5; width: 100%; max-width: 400px; min-height: 100%; position: relative; padding: 20px 15px; box-sizing: border-box; display: flex; flex-direction: column; }
-        .close-btn { position: absolute; top: 15px; right: 15px; background: #6c757d; color: white; border: none; border-radius: 50%; width: 32px; height: 32px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; line-height: 1; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--modal-backdrop); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: flex-start; overflow-y: auto; box-sizing: border-box; }
+        .modal-content { background: var(--bg-body); color: var(--text-main); width: 100%; max-width: 400px; min-height: 100%; position: relative; padding: 20px 15px; box-sizing: border-box; display: flex; flex-direction: column; }
+        .close-btn { position: absolute; top: 15px; right: 15px; background: var(--btn-sec-bg); color: var(--btn-sec-text); border: 1px solid var(--btn-sec-border); border-radius: 50%; width: 32px; height: 32px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; line-height: 1; }
 
         /* Phase 2: 50秒ラッシュ用スタイル */
-        .rush-launch-bar { display: flex; width: 100%; background: #fff8e1; border: 1px solid #ffe082; border-radius: 10px; padding: 10px; margin-bottom: 14px; box-sizing: border-box; flex-direction: column; gap: 6px; }
+        .rush-launch-bar { display: flex; width: 100%; background: var(--launch-bg); border: 1px solid var(--launch-border); border-radius: 12px; padding: 10px; margin-bottom: 14px; box-sizing: border-box; flex-direction: column; gap: 8px; box-shadow: var(--shadow-sm); }
         .rush-launch-row { display: flex; gap: 6px; align-items: center; }
-        .rush-dir-select { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #ccc; background: white; font-size: 0.85rem; }
-        .btn-rush { background-color: #ff9800; color: white; }
-        .btn-rush:disabled { background-color: #ccc; cursor: not-allowed; }
+        .rush-dir-select { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-main); font-size: 0.85rem; }
+        .btn-rush { background-color: var(--rush-accent); color: white; }
+        .btn-rush:disabled { opacity: 0.45; cursor: not-allowed; }
         .rush-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
-        .rush-timer-track { width: 100%; height: 10px; background: #dee2e6; border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
-        .rush-timer-fill { height: 100%; width: 100%; background: #28a745; transition: width 0.1s linear, background-color 0.2s; }
-        .rush-stats-bar { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: bold; color: #333; margin-bottom: 10px; }
-        .rush-prompt-card { background: white; border-radius: 15px; padding: 22px 16px; min-height: 120px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.08); margin-bottom: 10px; word-break: break-word; position: relative; }
-        .rush-prompt-text { font-size: 1.7rem; font-weight: bold; color: #222; line-height: 1.25; }
-        .rush-kind-badge { position: absolute; top: 8px; left: 12px; font-size: 0.7rem; color: #666; background: #f0f2f5; padding: 2px 8px; border-radius: 10px; }
+        .rush-timer-track { width: 100%; height: 10px; background: var(--bg-subtle); border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
+        .rush-timer-fill { height: 100%; width: 100%; background: var(--success); transition: width 0.1s linear, background-color 0.2s; }
+        .rush-stats-bar { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: bold; color: var(--text-main); margin-bottom: 10px; }
+        .rush-prompt-card { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 15px; padding: 22px 16px; min-height: 120px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; box-shadow: var(--shadow-card); margin-bottom: 10px; word-break: break-word; position: relative; }
+        .rush-prompt-text { font-size: 1.7rem; font-weight: bold; color: var(--text-main); line-height: 1.25; }
+        .rush-kind-badge { position: absolute; top: 8px; left: 12px; font-size: 0.7rem; color: var(--text-sub); background: var(--bg-subtle); padding: 2px 8px; border-radius: 10px; }
         .rush-feedback-line { min-height: 22px; text-align: center; font-size: 0.9rem; font-weight: bold; margin-bottom: 8px; }
         .rush-choices { display: flex; flex-direction: column; gap: 10px; }
-        .rush-choice-btn { width: 100%; min-height: 58px; padding: 10px 14px; border: 2px solid #dee2e6; border-radius: 12px; background: white; color: #222; font-size: 1rem; font-weight: bold; text-align: center; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; box-shadow: 0 2px 4px rgba(0,0,0,0.04); transition: transform 0.08s, background-color 0.12s, border-color 0.12s; }
+        .rush-choice-btn { width: 100%; min-height: 58px; padding: 10px 14px; border: 1.5px solid var(--border-color); border-radius: 12px; background: var(--bg-surface); color: var(--text-main); font-size: 1rem; font-weight: bold; text-align: center; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; box-shadow: var(--shadow-sm); transition: transform 0.08s, background-color 0.12s, border-color 0.12s; }
         .rush-choice-btn:active:not(:disabled) { transform: scale(0.98); }
         .rush-choice-btn:disabled { cursor: default; opacity: 0.95; }
-        .rush-choice-btn.is-correct { background-color: #d4edda; border-color: #28a745; color: #155724; }
-        .rush-choice-btn.is-wrong { background-color: #f8d7da; border-color: #dc3545; color: #721c24; }
-        .rush-result-card { background: white; border-radius: 15px; padding: 22px 18px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); text-align: center; }
+        .rush-choice-btn.is-correct { background-color: var(--success-bg); border-color: var(--success); color: var(--success-text); }
+        .rush-choice-btn.is-wrong { background-color: var(--danger-bg); border-color: var(--danger); color: var(--danger-text); }
+        .rush-result-card { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 15px; padding: 22px 18px; box-shadow: var(--shadow-card); text-align: center; }
         .rush-stars { font-size: 2.3rem; letter-spacing: 6px; margin-bottom: 6px; }
-        .rush-result-score { font-size: 2.2rem; font-weight: bold; color: #ff9800; line-height: 1.1; }
+        .rush-result-score { font-size: 2.2rem; font-weight: bold; color: var(--rush-accent); line-height: 1.1; }
         .rush-result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; text-align: left; }
-        .rush-stat-tile { background: #f8f9fa; border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; color: #555; }
-        .rush-stat-tile strong { display: block; font-size: 1.05rem; color: #222; margin-top: 2px; }
-        .rush-mistake-list { text-align: left; max-height: 180px; overflow-y: auto; border-top: 1px solid #eee; margin-top: 10px; padding-top: 8px; }
-        .rush-mistake-item { padding: 6px 0; border-bottom: 1px solid #f1f3f5; font-size: 0.85rem; }
+        .rush-stat-tile { background: var(--bg-card-back); border: 1px solid var(--border-light); border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; color: var(--text-sub); }
+        .rush-stat-tile strong { display: block; font-size: 1.05rem; color: var(--text-main); margin-top: 2px; }
+        .rush-mistake-list { text-align: left; max-height: 180px; overflow-y: auto; border-top: 1px solid var(--border-light); margin-top: 10px; padding-top: 8px; }
+        .rush-mistake-item { padding: 6px 0; border-bottom: 1px solid var(--border-light); font-size: 0.85rem; color: var(--text-main); }
 
         /* Phase 3: 冒険クエスト用スタイル */
-        .btn-quest { background-color: #20c997; color: white; }
-        .btn-quest:disabled { background-color: #ccc; cursor: not-allowed; }
-        .btn-audio-toggle { background-color: #e9ecef; color: #333; border: 1px solid #ced4da; }
-        .btn-audio-toggle.is-off { background-color: #f8f9fa; color: #888; text-decoration: line-through; }
-        .quest-phase-badge { font-size: 0.72rem; font-weight: bold; padding: 2px 8px; border-radius: 999px; background: #e3f2fd; color: #0056b3; }
-        .quest-phase-badge.is-retry { background: #fff3cd; color: #856404; }
-        .quest-progress-fill { height: 100%; width: 0%; background: #20c997; transition: width 0.25s ease, background-color 0.2s; }
-        .quest-progress-fill.is-retry { background: #fd7e14; }
+        .btn-quest { background-color: var(--quest-accent); color: white; }
+        .btn-quest:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-audio-toggle { background-color: var(--btn-sec-bg); color: var(--btn-sec-text); border-color: var(--btn-sec-border); }
+        .btn-audio-toggle.is-off { background-color: var(--bg-subtle); color: var(--text-muted); text-decoration: line-through; }
+        .quest-phase-badge { font-size: 0.72rem; font-weight: bold; padding: 2px 8px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-text); }
+        .quest-phase-badge.is-retry { background: var(--warn-bg); color: var(--warn-text); }
+        .quest-progress-fill { height: 100%; width: 0%; background: var(--quest-accent); transition: width 0.25s ease, background-color 0.2s; }
+        .quest-progress-fill.is-retry { background: var(--rush-accent); }
         .quest-listening-box { display: none; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0; }
         .quest-listen-icon { font-size: 2.2rem; line-height: 1; }
-        .quest-result-badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: bold; background: #d4edda; color: #155724; margin-bottom: 6px; }
-        .quest-result-badge.is-perfect { background: #fff3cd; color: #856404; }
-        .quest-mistake-tag { font-size: 0.7rem; padding: 1px 6px; border-radius: 8px; background: #d4edda; color: #155724; margin-left: 6px; }
+        .quest-result-badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: bold; background: var(--success-bg); color: var(--success-text); margin-bottom: 6px; }
+        .quest-result-badge.is-perfect { background: var(--warn-bg); color: var(--warn-text); }
+        .quest-mistake-tag { font-size: 0.7rem; padding: 1px 6px; border-radius: 8px; background: var(--success-bg); color: var(--success-text); margin-left: 6px; }
 
         /* Phase 4: BP・ストリークHUD & スペル入力モード */
-        .user-stats-hud { display: flex; justify-content: space-between; align-items: center; gap: 6px; background: white; border-radius: 12px; padding: 8px 12px; margin: 4px 0 8px 0; box-shadow: 0 2px 5px rgba(0,0,0,0.05); width: 100%; box-sizing: border-box; flex-wrap: wrap; }
+        .user-stats-hud { display: flex; justify-content: space-between; align-items: center; gap: 6px; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 12px; padding: 8px 12px; margin: 4px 0 8px 0; box-shadow: var(--shadow-sm); width: 100%; box-sizing: border-box; flex-wrap: wrap; }
         .stats-pill-group { display: flex; align-items: center; gap: 6px; }
-        .stats-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 0.85rem; font-weight: bold; padding: 4px 10px; border-radius: 999px; background: #f0f2f5; color: #333; }
-        .stats-pill.is-streak { background: #fff3e0; color: #e65100; }
-        .stats-pill.is-streak-done { background: #e8f5e9; color: #2e7d32; }
-        .stats-pill.is-bp { background: #e3f2fd; color: #0056b3; }
-        .stats-status-text { font-size: 0.72rem; color: #666; text-align: right; }
-        .stats-status-text.is-done { color: #2e7d32; font-weight: bold; }
-        .btn-spell { background-color: #6f42c1; color: white; }
-        .btn-spell:disabled { background-color: #ccc; cursor: not-allowed; }
-        .spell-progress-fill { height: 100%; width: 0%; background: #6f42c1; transition: width 0.25s ease, background-color 0.2s; }
-        .spell-progress-fill.is-retry { background: #fd7e14; }
-        .spell-hint-box { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.05rem; letter-spacing: 0.08em; color: #495057; background: #f8f9fa; border: 1px dashed #ced4da; border-radius: 8px; padding: 8px 12px; margin-top: 10px; max-width: 100%; word-break: break-word; }
-        .spell-input { width: 100%; padding: 13px 14px; font-size: 1.15rem; font-weight: bold; text-align: center; border: 2px solid #ced4da; border-radius: 12px; box-sizing: border-box; background: white; color: #222; outline: none; transition: border-color 0.15s, background-color 0.15s; user-select: text; -webkit-user-select: text; }
-        .spell-input:focus { border-color: #6f42c1; }
-        .spell-input.is-correct { border-color: #28a745; background-color: #d4edda; color: #155724; }
-        .spell-input.is-wrong { border-color: #dc3545; background-color: #f8d7da; color: #721c24; }
+        .stats-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 0.85rem; font-weight: bold; padding: 4px 10px; border-radius: 999px; background: var(--bg-subtle); color: var(--text-main); }
+        .stats-pill.is-streak { background: var(--streak-bg); color: var(--streak-text); }
+        .stats-pill.is-streak-done { background: var(--success-bg); color: var(--success-text); }
+        .stats-pill.is-bp { background: var(--primary-soft); color: var(--primary-text); }
+        .stats-status-text { font-size: 0.72rem; color: var(--text-muted); text-align: right; }
+        .stats-status-text.is-done { color: var(--success-text); font-weight: bold; }
+        .btn-spell { background-color: var(--spell-accent); color: white; }
+        .btn-spell:disabled { opacity: 0.45; cursor: not-allowed; }
+        .spell-progress-fill { height: 100%; width: 0%; background: var(--spell-accent); transition: width 0.25s ease, background-color 0.2s; }
+        .spell-progress-fill.is-retry { background: var(--rush-accent); }
+        .spell-hint-box { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.05rem; letter-spacing: 0.08em; color: var(--text-sub); background: var(--bg-card-back); border: 1px dashed var(--border-color); border-radius: 8px; padding: 8px 12px; margin-top: 10px; max-width: 100%; word-break: break-word; }
+        .spell-input { width: 100%; padding: 13px 14px; font-size: 1.15rem; font-weight: bold; text-align: center; border: 2px solid var(--border-color); border-radius: 12px; box-sizing: border-box; background: var(--bg-surface); color: var(--text-main); outline: none; transition: border-color 0.15s, background-color 0.15s; user-select: text; -webkit-user-select: text; }
+        .spell-input:focus { border-color: var(--spell-accent); }
+        .spell-input.is-correct { border-color: var(--success); background-color: var(--success-bg); color: var(--success-text); }
+        .spell-input.is-wrong { border-color: var(--danger); background-color: var(--danger-bg); color: var(--danger-text); }
         .spell-action-row { display: flex; gap: 6px; margin-top: 8px; }
         .spell-sub-row { display: flex; gap: 6px; margin-top: 6px; }
 
@@ -137,26 +225,54 @@
         #main-view { padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
         .main-tab-panel { display: none; width: 100%; }
         .main-tab-panel.is-active { display: block; }
-        .bottom-tab-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 400px; display: none; background: white; border-top: 1px solid #dee2e6; box-shadow: 0 -2px 10px rgba(0,0,0,0.06); z-index: 1000; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); box-sizing: border-box; gap: 4px; }
-        .bottom-tab-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: none; background: transparent; color: #6c757d; font-size: 0.72rem; font-weight: bold; padding: 6px 4px; border-radius: 10px; cursor: pointer; }
+        .bottom-tab-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 400px; display: none; background: var(--bg-surface); border-top: 1px solid var(--border-light); box-shadow: 0 -2px 10px rgba(0,0,0,0.08); z-index: 1000; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); box-sizing: border-box; gap: 4px; }
+        .bottom-tab-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: none; background: transparent; color: var(--text-muted); font-size: 0.72rem; font-weight: bold; padding: 6px 4px; border-radius: 10px; cursor: pointer; }
         .bottom-tab-btn .tab-icon { font-size: 1.2rem; line-height: 1.1; }
-        .bottom-tab-btn.is-active { color: #007bff; background: #e7f1ff; }
+        .bottom-tab-btn.is-active { color: var(--primary-text); background: var(--primary-soft); }
         .card-stage { position: relative; width: 100%; margin-top: 8px; }
         .card-meta-header { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 32px; gap: 8px; }
         .card-meta-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
-        .card-progress-pill { font-size: 0.78rem; font-weight: bold; color: #495057; background: white; border: 1px solid #dee2e6; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+        .card-progress-pill { font-size: 0.78rem; font-weight: bold; color: var(--text-sub); background: var(--bg-surface); border: 1px solid var(--border-color); padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
         .card-bucket-badge { font-size: 0.72rem; font-weight: bold; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
         .card-menu-wrap { position: relative; flex-shrink: 0; }
-        .btn-card-menu { width: 32px; height: 32px; border-radius: 50%; border: 1px solid #dee2e6; background: white; color: #495057; font-size: 1.1rem; font-weight: bold; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
-        .btn-card-menu:active { background: #e9ecef; }
-        .card-action-menu { position: absolute; top: 36px; right: 0; min-width: 170px; background: white; border: 1px solid #dee2e6; border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.14); padding: 6px; display: none; flex-direction: column; gap: 2px; z-index: 100; }
+        .btn-card-menu { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-sub); font-size: 1.1rem; font-weight: bold; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+        .btn-card-menu:active { background: var(--bg-subtle); }
+        .card-action-menu { position: absolute; top: 36px; right: 0; min-width: 170px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.22); padding: 6px; display: none; flex-direction: column; gap: 2px; z-index: 100; }
         .card-action-menu.is-open { display: flex; }
-        .card-menu-item { width: 100%; text-align: left; border: none; background: transparent; color: #333; font-size: 0.88rem; font-weight: bold; padding: 10px 12px; border-radius: 8px; cursor: pointer; }
-        .card-menu-item:active { background: #f0f2f5; }
-        .card-menu-item.is-danger { color: #dc3545; }
-        .stats-section-card { background: white; border-radius: 12px; padding: 12px; margin-bottom: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); box-sizing: border-box; width: 100%; }
-        .stats-section-title { font-size: 0.88rem; font-weight: bold; color: #444; margin: 0 0 8px 0; }
+        .card-menu-item { width: 100%; text-align: left; border: none; background: transparent; color: var(--text-main); font-size: 0.88rem; font-weight: bold; padding: 10px 12px; border-radius: 8px; cursor: pointer; }
+        .card-menu-item:active { background: var(--bg-subtle); }
+        .card-menu-item.is-danger { color: var(--danger); }
+        .stats-section-card { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 12px; padding: 12px; margin-bottom: 12px; box-shadow: var(--shadow-sm); box-sizing: border-box; width: 100%; }
+        .stats-section-title { font-size: 0.88rem; font-weight: bold; color: var(--text-sub); margin: 0 0 8px 0; }
         .stats-chart-box { width: 100%; height: 180px; }
+
+        /* フォルダ定着度バー・折りたたみ・ボトムシート・3列ゲームカード */
+        .folder-meta { font-size: 0.75rem; color: var(--text-muted); font-weight: normal; }
+        .folder-mastery-bar { display: flex; width: 100%; height: 6px; border-radius: 999px; overflow: hidden; background: var(--bg-subtle); margin-top: 4px; }
+        .folder-mastery-seg { height: 100%; }
+        .empty-folder-toggle { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--border-color); background: transparent; color: var(--text-muted); font-size: 0.82rem; font-weight: bold; cursor: pointer; text-align: center; }
+        .empty-folder-toggle:active { background: var(--bg-subtle); }
+        .game-card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+        .game-card-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 10px 4px; border-radius: 12px; border: 1px solid var(--border-color); border-top: 3px solid var(--border-color); background: var(--bg-surface); color: var(--text-main); cursor: pointer; font-weight: bold; font-size: 0.82rem; box-shadow: var(--shadow-sm); transition: transform 0.08s, opacity 0.15s; box-sizing: border-box; }
+        .game-card-btn:active:not(:disabled) { transform: scale(0.97); }
+        .game-card-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+        .game-card-btn .game-card-icon { font-size: 1.25rem; line-height: 1.1; }
+        .game-card-btn .game-card-sub { font-size: 0.66rem; font-weight: normal; color: var(--text-muted); text-align: center; line-height: 1.2; min-height: 1.2em; }
+        .game-card-btn.is-rush { border-top-color: var(--rush-accent); }
+        .game-card-btn.is-quest { border-top-color: var(--quest-accent); }
+        .game-card-btn.is-spell { border-top-color: var(--spell-accent); }
+        .bottom-sheet-overlay { justify-content: flex-end; overflow: hidden; }
+        .bottom-sheet-content { width: 100%; max-width: 400px; background: var(--bg-surface); color: var(--text-main); border-radius: 20px 20px 0 0; padding: 10px 16px calc(20px + env(safe-area-inset-bottom)); box-sizing: border-box; box-shadow: 0 -8px 24px rgba(0,0,0,0.22); }
+        .sheet-handle { width: 40px; height: 4px; border-radius: 999px; background: var(--border-color); margin: 0 auto 10px auto; }
+        .sheet-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .sheet-title { margin: 0; font-size: 1.15rem; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .sheet-close-btn { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--btn-sec-border); background: var(--btn-sec-bg); color: var(--btn-sec-text); font-size: 1.1rem; font-weight: bold; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .sheet-meta { font-size: 0.82rem; color: var(--text-muted); margin-top: 4px; }
+        .sheet-action-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+        .sheet-action-btn { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--btn-sec-border); background: var(--btn-sec-bg); color: var(--btn-sec-text); font-size: 0.95rem; font-weight: bold; cursor: pointer; box-sizing: border-box; }
+        .sheet-action-btn.is-primary { background: var(--primary); color: white; border-color: transparent; }
+        .sheet-action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .sheet-action-icon { font-size: 1.15rem; line-height: 1; }
     </style>
 </head>
 <body>
@@ -165,8 +281,8 @@
 
     <section id="login-view" class="view-section">
         <div class="login-container">
-            <h2 style="margin: 0; color: #333;">多言語学習帳 PRO</h2>
-            <p style="color: #666; font-size: 0.9rem; margin-top: 8px;">クラウドとデータを同期して学習を開始しましょう</p>
+            <h2 class="text-main" style="margin: 0;">多言語学習帳 PRO</h2>
+            <p class="text-muted" style="font-size: 0.9rem; margin-top: 8px;">クラウドとデータを同期して学習を開始しましょう</p>
             <button class="btn-google" onclick="loginWithGoogle()">
                 <svg width="18" height="18" viewBox="0 0 18 18" style="display:block;"><path d="M17.64 9.2c0-.63-.06-1.25-.16-1.84H9v3.47h4.84c-.21 1.12-.84 2.07-1.79 2.7v2.25h2.91c1.7-1.56 2.68-3.86 2.68-6.58z" fill="#4285F4"/><path d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.91-2.25c-.8.54-1.83.86-3.05.86-2.34 0-4.32-1.58-5.03-3.71H.95v2.3A9 9 0 0 0 9 18z" fill="#34A853"/><path d="M3.97 10.72A5.41 5.41 0 0 1 3.68 9c0-.6.1-1.19.29-1.72V4.98H.95A8.99 8.99 0 0 0 0 9c0 1.45.35 2.82.95 4.02l3.02-2.3z" fill="#FBBC05"/><path d="M9 3.58c1.32 0 2.5.45 3.44 1.35L15 2.3A8.99 8.99 0 0 0 9 0C5.46 0 2.33 2.03.95 4.98l3.02 2.3c.71-2.13 2.69-3.71 5.03-3.71z" fill="#EA4335"/></svg>
                 Googleアカウントでログイン
@@ -177,7 +293,10 @@
     <section id="main-view" class="view-section" style="display: block;">
         <div class="nav-header">
             <select id="lang-select" class="lang-select-box" onchange="window.handleLangChange(this.value)"></select>
-            <button class="btn btn-secondary" onclick="logout()" style="padding: 6px 12px; font-size: 0.8rem; margin:0;">ログアウト</button>
+            <div class="nav-header-actions">
+                <button type="button" id="btn-theme-toggle" class="btn-theme-toggle" aria-label="ダークモード切替" onclick="toggleTheme()">🌙</button>
+                <button class="btn btn-secondary" onclick="logout()" style="padding: 6px 12px; font-size: 0.8rem; margin:0;">ログアウト</button>
+            </div>
         </div>
         
         <h1 id="view-title" style="margin-top: 2px; margin-bottom: 10px;">学習帳</h1>
@@ -236,7 +355,7 @@
             </div>
             
             <div class="controls" id="next-controls" style="margin-top: 10px;">
-                <button class="btn btn-primary" style="width:100%; padding: 12px;" onclick="nextCard()">スキップ / 次のカード ➔</button>
+                <button class="btn btn-secondary" style="width:100%; padding: 12px;" onclick="nextCard()">スキップ / 次のカード ➔</button>
             </div>
         </div>
 
@@ -252,25 +371,31 @@
                         <option value="meaning_to_word">意味 → 単語</option>
                         <option value="mix">ミックス</option>
                     </select>
-                    <button class="btn btn-rush" id="btn-start-folder-rush" style="margin:0; padding: 8px 12px; font-size: 0.85rem; white-space: nowrap;" onclick="startFolderRush()">⚡ 50秒ラッシュ</button>
+                    <button class="btn btn-audio-toggle" id="btn-quest-listening-toggle" style="margin:0; padding: 8px 10px; font-size: 0.78rem; white-space: nowrap;" onclick="toggleQuestListening()">🔊 音声あり</button>
                 </div>
-                <div class="rush-launch-row">
-                    <button class="btn btn-audio-toggle" id="btn-quest-listening-toggle" style="margin:0; padding: 8px 10px; font-size: 0.8rem; white-space: nowrap;" onclick="toggleQuestListening()">🔊 音声あり</button>
-                    <button class="btn btn-quest" id="btn-start-folder-quest" style="flex:1; margin:0; padding: 8px 12px; font-size: 0.85rem; white-space: nowrap;" onclick="startFolderQuest()">🧭 冒険クエスト (最大8問)</button>
-                </div>
-                <div class="rush-launch-row">
-                    <button class="btn btn-spell" id="btn-start-folder-spell" style="flex:1; margin:0; padding: 8px 12px; font-size: 0.85rem; white-space: nowrap;" onclick="startFolderSpell()">✍️ スペル入力 (最大8問)</button>
-                </div>
-                <div style="display:flex; justify-content:space-between; gap:8px; font-size: 0.74rem; color: #7a5c00; flex-wrap: wrap;">
-                    <span id="quest-launch-info"></span>
-                    <span id="spell-launch-info"></span>
-                    <span id="rush-launch-best" style="text-align: right;"></span>
+                <div class="game-card-grid">
+                    <button type="button" class="game-card-btn is-rush" id="btn-start-folder-rush" onclick="startFolderRush()">
+                        <span class="game-card-icon">⚡</span>
+                        <span>50秒ラッシュ</span>
+                        <span id="rush-launch-best" class="game-card-sub"></span>
+                    </button>
+                    <button type="button" class="game-card-btn is-quest" id="btn-start-folder-quest" onclick="startFolderQuest()">
+                        <span class="game-card-icon">🧭</span>
+                        <span>冒険クエスト</span>
+                        <span id="quest-launch-info" class="game-card-sub"></span>
+                    </button>
+                    <button type="button" class="game-card-btn is-spell" id="btn-start-folder-spell" onclick="startFolderSpell()">
+                        <span class="game-card-icon">✍️</span>
+                        <span>スペル入力</span>
+                        <span id="spell-launch-info" class="game-card-sub"></span>
+                    </button>
                 </div>
             </div>
 
-            <h3 style="margin: 12px 0 4px 0; font-size: 1.05rem; color:#444; text-align: center;">カテゴリー一覧</h3>
-            <p style="text-align:center; font-size: 0.78rem; color:#777; margin-top: 0;">タップして追加・編集</p>
+            <h3 class="text-sub" style="margin: 12px 0 4px 0; font-size: 1.05rem; text-align: center;">カテゴリー一覧</h3>
+            <p class="text-muted" style="text-align:center; font-size: 0.78rem; margin-top: 0;">タップして学習・ゲーム・編集を選択</p>
             <div id="folder-grid" class="folder-grid"></div>
+            <div id="empty-folder-section" style="width: 100%; margin-top: 10px;"></div>
         </div>
 
         <!-- 📊 タブ3: 成績 -->
@@ -316,8 +441,8 @@
     <section id="rush-view" class="view-section">
         <div class="rush-header">
             <button class="btn btn-secondary" style="margin:0; padding: 6px 12px; font-size: 0.8rem;" onclick="abortRush()">← 中断して戻る</button>
-            <div id="rush-folder-name" style="font-weight: bold; font-size: 0.9rem; color: #444; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></div>
-            <div id="rush-timer-text" style="font-weight: bold; font-size: 1.15rem; color: #222; min-width: 48px; text-align: right;">50.0</div>
+            <div id="rush-folder-name" class="text-sub" style="font-weight: bold; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></div>
+            <div id="rush-timer-text" class="text-main" style="font-weight: bold; font-size: 1.15rem; min-width: 48px; text-align: right;">50.0</div>
         </div>
 
         <div class="rush-timer-track">
@@ -327,7 +452,7 @@
         <div class="rush-stats-bar">
             <span>スコア: <span id="rush-score">0</span></span>
             <span>コンボ: <span id="rush-combo">0</span></span>
-            <span style="color:#888; font-size: 0.8rem;">自己ベスト: <span id="rush-best">0</span></span>
+            <span class="text-muted" style="font-size: 0.8rem;">自己ベスト: <span id="rush-best">0</span></span>
         </div>
 
         <div id="rush-playing-panel">
@@ -347,7 +472,7 @@
                 <div id="rush-result-new-record" style="display:none; font-size: 0.8rem; font-weight: bold; color: #e65100; margin-top: 4px;">NEW RECORD!</div>
                 <div id="rush-result-stats" class="rush-result-grid"></div>
                 <div id="rush-result-mistakes-wrap" style="display:none; text-align: left;">
-                    <div style="font-size: 0.85rem; font-weight: bold; color: #dc3545; margin-top: 8px;">今回間違えた単語</div>
+                    <div class="text-danger" style="font-size: 0.85rem; font-weight: bold; margin-top: 8px;">今回間違えた単語</div>
                     <div id="rush-result-mistakes" class="rush-mistake-list"></div>
                 </div>
                 <div style="display: flex; gap: 8px; margin-top: 16px;">
@@ -362,7 +487,7 @@
     <section id="quest-view" class="view-section">
         <div class="rush-header">
             <button class="btn btn-secondary" style="margin:0; padding: 6px 12px; font-size: 0.8rem;" onclick="abortQuest()">← 中断</button>
-            <div id="quest-folder-name" style="font-weight: bold; font-size: 0.9rem; color: #444; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></div>
+            <div id="quest-folder-name" class="text-sub" style="font-weight: bold; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></div>
             <button class="btn btn-audio-toggle" id="btn-quest-view-audio-toggle" style="margin:0; padding: 5px 10px; font-size: 0.75rem; white-space: nowrap;" onclick="toggleQuestListening()">🔊 音声あり</button>
         </div>
 
@@ -381,7 +506,7 @@
                 <div id="quest-prompt-text" class="rush-prompt-text"></div>
                 <div id="quest-listening-box" class="quest-listening-box">
                     <div class="quest-listen-icon">🎧</div>
-                    <div style="font-size: 0.85rem; color: #555;">音声を聴いて意味を選んでください</div>
+                    <div style="font-size: 0.85rem; font-weight: bold; color: #856404; margin-top: 8px;">今回つまずいた単語（リベンジ対象）</div>
                 </div>
                 <button class="btn btn-secondary" id="btn-quest-replay-audio" onclick="speakQuestPrompt()" style="padding: 5px 14px; font-size: 0.82rem; border-radius: 20px; margin: 12px 0 0 0;">🔊 音声を再生</button>
             </div>
@@ -398,7 +523,7 @@
                 <div id="quest-result-score" class="rush-result-score" style="color: #20c997;">0 / 0</div>
                 <div id="quest-result-stats" class="rush-result-grid"></div>
                 <div id="quest-result-mistakes-wrap" style="display:none; text-align: left;">
-                    <div style="font-size: 0.85rem; font-weight: bold; color: #856404; margin-top: 8px;">今回つまずいた単語（リベンジ対象）</div>
+                    <div class="text-warn" style="font-size: 0.85rem; font-weight: bold; margin-top: 8px;">今回つまずいた単語（リベンジ対象）</div>
                     <div id="quest-result-mistakes" class="rush-mistake-list"></div>
                 </div>
                 <div style="display: flex; gap: 8px; margin-top: 16px;">
@@ -413,7 +538,7 @@
     <section id="spell-view" class="view-section">
         <div class="rush-header">
             <button class="btn btn-secondary" style="margin:0; padding: 6px 12px; font-size: 0.8rem;" onclick="abortSpell()">← 中断</button>
-            <div id="spell-folder-name" style="font-weight: bold; font-size: 0.9rem; color: #444; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></div>
+            <div id="spell-folder-name" class="text-sub" style="font-weight: bold; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></div>
             <button class="btn btn-secondary" style="margin:0; padding: 5px 10px; font-size: 0.75rem; white-space: nowrap;" onclick="speakSpellPrompt()">🔊 音声</button>
         </div>
 
@@ -450,7 +575,7 @@
             </form>
             <div class="spell-sub-row">
                 <button id="btn-spell-hint" type="button" class="btn btn-secondary" style="flex:1; margin:0; padding: 9px; font-size: 0.85rem;" onclick="revealSpellHint()">💡 ヒントを1文字開く</button>
-                <button id="btn-spell-giveup" type="button" class="btn btn-danger" style="flex:1; margin:0; padding: 9px; font-size: 0.85rem;" onclick="giveUpSpellQuestion()">❓ わからない</button>
+                <button id="btn-spell-giveup" type="button" class="btn btn-secondary text-danger" style="flex:1; margin:0; padding: 9px; font-size: 0.85rem;" onclick="giveUpSpellQuestion()">❓ わからない</button>
             </div>
         </div>
 
@@ -460,7 +585,7 @@
                 <div id="spell-result-score" class="rush-result-score" style="color: #6f42c1;">0 / 0</div>
                 <div id="spell-result-stats" class="rush-result-grid"></div>
                 <div id="spell-result-mistakes-wrap" style="display:none; text-align: left;">
-                    <div style="font-size: 0.85rem; font-weight: bold; color: #856404; margin-top: 8px;">今回つまずいた単語（リベンジ対象）</div>
+                    <div class="text-warn" style="font-size: 0.85rem; font-weight: bold; margin-top: 8px;">今回つまずいた単語（リベンジ対象）</div>
                     <div id="spell-result-mistakes" class="rush-mistake-list"></div>
                 </div>
                 <div style="display: flex; gap: 8px; margin-top: 16px;">
@@ -471,11 +596,50 @@
         </div>
     </section>
 
+    <div id="modal-folder-actions" class="modal-overlay bottom-sheet-overlay" onclick="if (event.target === this) closeModals();">
+        <div class="bottom-sheet-content">
+            <div class="sheet-handle"></div>
+            <div class="sheet-header">
+                <h2 id="sheet-folder-title" class="sheet-title">フォルダ名</h2>
+                <button type="button" class="sheet-close-btn" aria-label="閉じる" onclick="closeModals()">×</button>
+            </div>
+            <div id="sheet-folder-meta" class="sheet-meta"></div>
+            <div id="sheet-folder-bar" style="margin-top: 6px;"></div>
+            <div class="sheet-action-list">
+                <button type="button" id="btn-sheet-study" class="sheet-action-btn is-primary" onclick="startCardStudyFromSheet()">
+                    <span class="sheet-action-icon">🃏</span>
+                    <span>カード学習を始める</span>
+                </button>
+                <div class="game-card-grid">
+                    <button type="button" id="btn-sheet-rush" class="game-card-btn is-rush" onclick="startFolderRushFromSheet()">
+                        <span class="game-card-icon">⚡</span>
+                        <span>ラッシュ</span>
+                        <span id="sheet-rush-sub" class="game-card-sub"></span>
+                    </button>
+                    <button type="button" id="btn-sheet-quest" class="game-card-btn is-quest" onclick="startFolderQuestFromSheet()">
+                        <span class="game-card-icon">🧭</span>
+                        <span>クエスト</span>
+                        <span id="sheet-quest-sub" class="game-card-sub"></span>
+                    </button>
+                    <button type="button" id="btn-sheet-spell" class="game-card-btn is-spell" onclick="startFolderSpellFromSheet()">
+                        <span class="game-card-icon">✍️</span>
+                        <span>スペル</span>
+                        <span id="sheet-spell-sub" class="game-card-sub"></span>
+                    </button>
+                </div>
+                <button type="button" class="sheet-action-btn" onclick="openCategoryEditFromSheet()">
+                    <span class="sheet-action-icon">✏️</span>
+                    <span>単語の追加・編集・AI取込</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <div id="modal-cat-move" class="modal-overlay">
         <div class="modal-content" style="min-height: auto; border-radius: 15px;">
-             <button class="btn btn-secondary" style="position: absolute; top: 15px; right: 15px; padding: 6px 14px; margin: 0; font-size: 0.85rem; border-radius: 8px;" onclick="closeModals()">戻る</button>            
-            <h2 style="margin-top: 30px; color: #333; text-align: center; font-size: 1.2rem;">移動先のカテゴリを選択</h2>
-            <p style="text-align: center; font-size: 0.85rem; color: #666;">※選択すると現在のカテゴリから移動します</p>
+            <button class="btn btn-secondary" style="position: absolute; top: 15px; right: 15px; padding: 6px 14px; margin: 0; font-size: 0.85rem; border-radius: 8px;" onclick="closeModals()">戻る</button>
+            <h2 class="text-main" style="margin-top: 30px; text-align: center; font-size: 1.2rem;">移動先のカテゴリを選択</h2>
+            <p class="text-muted" style="text-align: center; font-size: 0.85rem;">※選択すると現在のカテゴリから移動します</p>
             <div id="modal-move-cat-list" style="margin-top: 15px; max-height: 300px; overflow-y: auto;"></div>
         </div>
     </div>
@@ -483,8 +647,8 @@
     <div id="modal-cat-select" class="modal-overlay">
         <div class="modal-content" style="min-height: auto; border-radius: 15px;">
             <button class="close-btn" onclick="closeModals()">×</button>
-            <h2 style="margin-top: 0; color: #333; text-align: center; font-size: 1.3rem;">学習するカテゴリを選択</h2>
-            <p style="text-align: center; font-size: 0.85rem; color: #666;">※項目のないカテゴリは表示されません</p>
+            <h2 class="text-main" style="margin-top: 0; text-align: center; font-size: 1.3rem;">学習するカテゴリを選択</h2>
+            <p class="text-muted" style="text-align: center; font-size: 0.85rem;">※項目のないカテゴリは表示されません</p>
             <div id="modal-quiz-cat-list" style="margin-top: 15px;"></div>
         </div>
     </div>
@@ -493,11 +657,10 @@
         <div class="modal-content">
             <button class="close-btn" onclick="closeModals()">×</button>
             
-            <!-- ▼ ここを修正：入力欄、保存ボタンの並びにリセットボタンを追加 -->
             <div style="display: flex; gap: 5px; align-items: center; margin-bottom: 15px; margin-right: 35px;">
-                <input type="text" id="cat-edit-title" style="flex: 1; padding: 10px; font-size: 1.1rem; font-weight: bold; border: 1px solid #ccc; border-radius: 8px;" placeholder="カテゴリー名">
+                <input type="text" id="cat-edit-title" class="cat-title-input" placeholder="カテゴリー名">
                 <button class="btn btn-success" style="margin:0; padding: 10px 12px;" onclick="saveCategoryName()">保存</button>
-                <button class="btn btn-danger" style="margin:0; padding: 10px 12px;" onclick="resetCurrentCategory()">リセット</button>
+                <button class="btn btn-secondary text-danger" style="margin:0; padding: 10px 12px;" onclick="resetCurrentCategory()">リセット</button>
             </div>
             <div style="display:flex; gap:6px; margin-bottom: 12px;">
                 <button id="btn-modal-folder-rush" class="btn btn-rush" style="flex:1; margin:0; padding: 10px 4px; font-size: 0.78rem; white-space: nowrap;" onclick="startFolderRushFromEdit()">⚡ ラッシュ</button>
@@ -506,7 +669,7 @@
             </div>
 
             <div class="form-group" style="margin-top: 0;">
-                <h3 id="form-mode-title" style="margin: 0 0 5px 0; font-size: 1.1rem; color:#444;">新しい学習項目を追加</h3>
+                <h3 id="form-mode-title" class="text-sub" style="margin: 0 0 5px 0; font-size: 1.1rem;">新しい学習項目を追加</h3>
                 <input type="hidden" id="edit-id">
                 <input type="text" id="input-word" placeholder="学習項目を入力">
                 <input type="text" id="input-meaning" placeholder="意味を入力">
@@ -515,20 +678,19 @@
                     <button id="btn-cancel-edit" class="btn btn-secondary" style="flex:1; margin:0; display:none;" onclick="cancelEditMode()">取消</button>
                 </div>
             </div>
-            <div class="form-group" style="margin-top: 15px; background: #eef2f7; border: 2px dashed #007bff;">
-    <h3 style="margin: 0 0 5px 0; font-size: 1.1rem; color:#007bff;">🤖 画像・PDFから自動生成</h3>
-    <p style="font-size: 0.8rem; color: #555; margin-bottom: 10px;">教科書や資料の画像・PDFを選ぶと、AIが単語と主な意味（2〜3つ）を自動抽出します。</p>
-    
-    <!-- APIキー設定ボタンと入力欄（1つに統一） -->
-    <div style="margin-bottom: 8px;">
-        <button type="button" class="btn btn-secondary" onclick="toggleApiKeyInput()" style="padding: 4px 10px; font-size: 0.75rem; background-color: #6c757d; margin: 0 0 5px 0;">⚙️ APIキー設定・変更</button>
-        <input type="password" id="gemini-api-key" placeholder="Gemini APIキーを入力" style="display: none; width: 100%; box-sizing: border-box; margin-bottom: 8px; font-size: 0.9rem; padding: 10px; border: 1px solid #ccc; border-radius: 6px;">
-    </div>
+            <div class="form-group ai-import-box">
+                <h3 class="text-primary" style="margin: 0 0 5px 0; font-size: 1.1rem;">🤖 画像・PDFから自動生成</h3>
+                <p class="text-sub" style="font-size: 0.8rem; margin-bottom: 10px;">教科書や資料の画像・PDFを選ぶと、AIが単語と主な意味（2〜3つ）を自動抽出します。</p>
+                
+                <div style="margin-bottom: 8px;">
+                    <button type="button" class="btn btn-secondary" onclick="toggleApiKeyInput()" style="padding: 4px 10px; font-size: 0.75rem; margin: 0 0 5px 0;">⚙️ APIキー設定・変更</button>
+                    <input type="password" id="gemini-api-key" placeholder="Gemini APIキーを入力" style="display: none; width: 100%; box-sizing: border-box; margin-bottom: 8px; font-size: 0.9rem; padding: 10px;">
+                </div>
 
-    <input type="file" id="ai-file-input" accept="image/*, application/pdf" style="display: none;" onchange="handleAiFileSelected(event)">
-    <button class="btn btn-primary" style="width: 100%; margin: 0;" onclick="document.getElementById('ai-file-input').click()">📁 ファイルを選択して自動作成</button>
-    <div id="ai-loading" style="display: none; text-align: center; margin-top: 10px; font-weight: bold; color: #007bff;">解析中... ⏳ しばらくお待ちください</div>
-</div>
+                <input type="file" id="ai-file-input" accept="image/*, application/pdf" style="display: none;" onchange="handleAiFileSelected(event)">
+                <button class="btn btn-primary" style="width: 100%; margin: 0;" onclick="document.getElementById('ai-file-input').click()">📁 ファイルを選択して自動作成</button>
+                <div id="ai-loading" class="text-primary" style="display: none; text-align: center; margin-top: 10px; font-weight: bold;">解析中... ⏳ しばらくお待ちください</div>
+            </div>
             <div class="word-list" id="modal-word-list-container"></div>
         </div>
     </div>
@@ -537,7 +699,7 @@
         <div class="modal-content" style="min-height: auto; border-radius: 15px;">
             <button class="close-btn" onclick="closeQuickEdit()">×</button>
             <div class="form-group" style="margin-top: 0; box-shadow: none;">
-                <h3 style="margin: 0 0 5px 0; font-size: 1.1rem; color:#007bff;">現在のカードを編集</h3>
+                <h3 class="text-primary" style="margin: 0 0 5px 0; font-size: 1.1rem;">現在のカードを編集</h3>
                 <input type="text" id="quick-edit-word">
                 <input type="text" id="quick-edit-meaning">
                 <button class="btn btn-success" style="width:100%; margin-top: 15px;" onclick="saveQuickEdit()">更新する</button>
@@ -950,9 +1112,9 @@
 
             const folderBest = Number(getLangStats(currentLang).bestByCategory[targetKey]) || 0;
             if (!playable) {
-                bestEl.textContent = "※3択を作るには同言語で重複しない項目が3語以上必要です";
+                bestEl.textContent = "3語以上必要";
             } else {
-                bestEl.textContent = folderBest > 0 ? `自己ベスト: ${folderBest} 点` : "自己ベスト: 未記録";
+                bestEl.textContent = folderBest > 0 ? `ベスト ${folderBest}点` : "未記録";
             }
         }
 
@@ -1011,10 +1173,10 @@
                 document.getElementById('rush-combo').textContent = combo;
                 const fb = document.getElementById('rush-feedback-text');
                 if (isCorrect) {
-                    fb.style.color = '#28a745';
+                    fb.style.color = 'var(--success)';
                     fb.textContent = `⭕ +${pointsEarned}点${combo >= 2 ? ` (${combo}コンボ!)` : ''}`;
                 } else {
-                    fb.style.color = '#dc3545';
+                    fb.style.color = 'var(--danger)';
                     fb.textContent = `❌ 不正解（コンボリセット）`;
                 }
                 document.querySelectorAll('#rush-choices .rush-choice-btn').forEach(btn => {
@@ -1216,9 +1378,7 @@
             btn.disabled = !playable;
 
             const clears = getLangStats(currentLang).questClears;
-            infoEl.textContent = playable
-                ? `クエストクリア: ${clears} 回`
-                : '※3語以上で解放';
+            infoEl.textContent = playable ? `クリア ${clears}回` : '3語以上必要';
         }
 
         function updateModalQuestButton() {
@@ -1364,10 +1524,10 @@
 
                 const fb = document.getElementById('quest-feedback-text');
                 if (isCorrect) {
-                    fb.style.color = '#28a745';
+                    fb.style.color = 'var(--success)';
                     fb.textContent = question.isRetry ? '⭕ リベンジ達成！' : '⭕ 正解！';
                 } else {
-                    fb.style.color = '#dc3545';
+                    fb.style.color = 'var(--danger)';
                     fb.textContent = `❌ 不正解（${word.word}：${correctAnswer}）`;
                 }
 
@@ -1601,7 +1761,7 @@
             btn.disabled = !playable;
 
             const clears = getLangStats(currentLang).spellClears;
-            infoEl.textContent = playable ? `スペルクリア: ${clears} 回` : '※1語以上で解放';
+            infoEl.textContent = playable ? `クリア ${clears}回` : '1語以上必要';
         }
 
         function updateModalSpellButton() {
@@ -1772,7 +1932,7 @@
 
             if (isCorrect) {
                 inputEl.className = 'spell-input is-correct';
-                fb.style.color = '#28a745';
+                fb.style.color = 'var(--success)';
                 if (isRetry) {
                     spellSessionBp += 5;
                     if (spellMistakeMap.has(spellCurrentWord.id)) {
@@ -1791,7 +1951,7 @@
                 }
             } else {
                 inputEl.className = 'spell-input is-wrong';
-                fb.style.color = '#dc3545';
+                fb.style.color = 'var(--danger)';
                 if (!spellMistakeMap.has(spellCurrentWord.id)) {
                     spellMistakeMap.set(spellCurrentWord.id, {
                         word: spellCurrentWord.word,
@@ -1830,7 +1990,7 @@
             const fb = document.getElementById('spell-feedback-text');
 
             if (ev.result === 'empty') {
-                fb.style.color = '#856404';
+                fb.style.color = 'var(--warn-text)';
                 fb.textContent = 'スペルを入力してから判定してください';
                 inputEl.focus();
                 return;
@@ -1838,7 +1998,7 @@
 
             if (ev.result === 'close' && !spellTypoRetryUsed) {
                 spellTypoRetryUsed = true;
-                fb.style.color = '#856404';
+                fb.style.color = 'var(--warn-text)';
                 fb.textContent = ev.reason === 'diacritic'
                     ? '⚠️ おしい！アクセント記号を確認してもう一度入力（残り1回）'
                     : '⚠️ おしい！1文字違いです。見直してもう一度入力（残り1回）';
@@ -1995,6 +2155,25 @@
             if (!spellCurrentQuestion || !spellCurrentQuestion.audioText) return;
             speakText(spellCurrentQuestion.audioText);
         }
+
+        function applyTheme(theme) {
+            const isDark = theme === 'dark';
+            document.body.classList.toggle('dark-mode', isDark);
+            const btn = document.getElementById('btn-theme-toggle');
+            if (btn) {
+                btn.textContent = isDark ? '☀️' : '🌙';
+                btn.setAttribute('aria-label', isDark ? 'ライトモードに切替' : 'ダークモードに切替');
+            }
+        }
+
+        function toggleTheme() {
+            const nextTheme = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
+            localStorage.setItem('app_theme', nextTheme);
+            applyTheme(nextTheme);
+            updateChart();
+        }
+
+        applyTheme(localStorage.getItem('app_theme') === 'dark' ? 'dark' : 'light');
 
         const langSelect = document.getElementById('lang-select');
         if (langSelect) {
@@ -2217,11 +2396,13 @@ async function resetCurrentCategory() {
                 event.target.value = '';
             }
         }
-        function openCategoryEdit(key) {
+        function openCategoryEdit(key, skipPushState = false) {
             activeEditCategory = key;
-            cancelEditMode(); 
+            cancelEditMode();
             document.getElementById('modal-cat-edit').style.display = 'flex';
-            history.pushState({ modal: true }, '', ''); // ◀ 【追加】
+            if (!skipPushState) {
+                history.pushState({ modal: true }, '', '');
+            }
             document.getElementById('cat-edit-title').value = getCatName(key);
 
             // 保存済みのAPIキーがあれば入力欄に自動補完
@@ -2634,7 +2815,7 @@ window.speakCard = speakCard;
         function editWord(id, word, meaning) {
             isEditMode = true;
             document.getElementById('form-mode-title').textContent = "学習項目の編集";
-            document.getElementById('form-mode-title').style.color = "#007bff";
+            document.getElementById('form-mode-title').style.color = "var(--primary-text)";
             document.getElementById('edit-id').value = id;
             document.getElementById('input-word').value = word;
             document.getElementById('input-meaning').value = meaning;
@@ -2647,7 +2828,7 @@ window.speakCard = speakCard;
         function cancelEditMode() {
             isEditMode = false;
             document.getElementById('form-mode-title').textContent = "新しい学習項目を追加";
-            document.getElementById('form-mode-title').style.color = "#444";
+            document.getElementById('form-mode-title').style.color = "var(--text-sub)";
             document.getElementById('edit-id').value = "";
             document.getElementById('input-word').value = "";
             document.getElementById('input-meaning').value = "";
@@ -2669,21 +2850,160 @@ window.speakCard = speakCard;
             } catch (e) { showBanner("削除処理に失敗しました", "error"); }
         }
 
+        let showEmptyFolders = false;
+        let activeSheetCategory = null;
+
+        function buildMasteryBarHtml(folderWords) {
+            if (!folderWords || folderWords.length === 0) return '';
+            const counts = countByBucket(folderWords);
+            const total = folderWords.length;
+            const order = ['mastered', 'shaky', 'fading', 'weak', 'unlearned'];
+            const segs = order
+                .filter(k => counts[k] > 0)
+                .map(k => {
+                    const pct = (counts[k] / total) * 100;
+                    return `<span class="folder-mastery-seg" style="width:${pct.toFixed(1)}%; background:${BUCKET_META[k].color};"></span>`;
+                })
+                .join('');
+            return `<div class="folder-mastery-bar">${segs}</div>`;
+        }
+
+        function createFolderCardElement(key, folderWords) {
+            const div = document.createElement('div');
+            const isEmpty = folderWords.length === 0;
+            div.className = 'folder-item'
+                + (key === 'cat_default' ? ' default' : '')
+                + (isEmpty ? ' is-empty' : '');
+            const count = folderWords.length;
+            const dueCount = filterByBucket(folderWords, 'due').length;
+            const dueLabel = dueCount > 0
+                ? ` / <span class="text-danger">要復習 ${dueCount}</span>`
+                : '';
+            div.innerHTML = `<span>${escapeHtml(getCatName(key))}</span><span class="folder-meta">${count} 項目${dueLabel}</span>${buildMasteryBarHtml(folderWords)}`;
+            div.onclick = () => openFolderActions(key);
+            return div;
+        }
+
+        function toggleEmptyFolders() {
+            showEmptyFolders = !showEmptyFolders;
+            renderFolders();
+        }
+
         function renderFolders() {
             const container = document.getElementById('folder-grid');
+            const emptySection = document.getElementById('empty-folder-section');
+            if (!container) return;
             container.innerHTML = '';
+            if (emptySection) emptySection.innerHTML = '';
+
+            const activeEntries = [];
+            const emptyEntries = [];
             catKeys.forEach(key => {
-                const div = document.createElement('div');
-                div.className = 'folder-item' + (key === 'cat_default' ? ' default' : '');
                 const folderWords = wordsData.filter(w => w.category === key);
-                const count = folderWords.length;
-                const dueCount = filterByBucket(folderWords, 'due').length;
-                const dueLabel = dueCount > 0 ? ` / <span style="color:#dc3545;">要復習 ${dueCount}</span>` : '';
-                div.innerHTML = `${getCatName(key)} <br><span style="font-size:0.75rem; color:#888;">${count} 項目${dueLabel}</span>`;
-                div.onclick = () => openCategoryEdit(key); // ⭕ タップ時にカテゴリー編集モーダルを開く処理を追加
-                container.appendChild(div);
+                if (folderWords.length > 0) {
+                    activeEntries.push({ key, folderWords });
+                } else {
+                    emptyEntries.push({ key, folderWords });
+                }
             });
+
+            if (activeEntries.length === 0) {
+                emptyEntries.forEach(({ key, folderWords }) => {
+                    container.appendChild(createFolderCardElement(key, folderWords));
+                });
+            } else {
+                activeEntries.forEach(({ key, folderWords }) => {
+                    container.appendChild(createFolderCardElement(key, folderWords));
+                });
+
+                if (emptySection && emptyEntries.length > 0) {
+                    const toggleBtn = document.createElement('button');
+                    toggleBtn.type = 'button';
+                    toggleBtn.className = 'empty-folder-toggle';
+                    toggleBtn.textContent = showEmptyFolders
+                        ? `▼ 空のカテゴリーを折りたたむ (${emptyEntries.length}件)`
+                        : `▶ 空のカテゴリーを表示 (${emptyEntries.length}件)`;
+                    toggleBtn.onclick = toggleEmptyFolders;
+                    emptySection.appendChild(toggleBtn);
+
+                    if (showEmptyFolders) {
+                        const emptyGrid = document.createElement('div');
+                        emptyGrid.className = 'folder-grid';
+                        emptyEntries.forEach(({ key, folderWords }) => {
+                            emptyGrid.appendChild(createFolderCardElement(key, folderWords));
+                        });
+                        emptySection.appendChild(emptyGrid);
+                    }
+                }
+            }
+
             renderGameFolderSelect();
+        }
+
+        function openFolderActions(key) {
+            activeSheetCategory = key;
+            const folderWords = wordsData.filter(w => w.category === key);
+            const count = folderWords.length;
+            const counts = countByBucket(folderWords);
+            const dueCount = filterByBucket(folderWords, 'due').length;
+            const masteredRate = count > 0 ? Math.round((counts.mastered / count) * 100) : 0;
+
+            document.getElementById('sheet-folder-title').textContent = getCatName(key);
+            document.getElementById('sheet-folder-meta').textContent = count > 0
+                ? `${count} 項目 ・ 要復習 ${dueCount} ・ 定着 ${masteredRate}%`
+                : '登録項目はまだありません';
+            document.getElementById('sheet-folder-bar').innerHTML = buildMasteryBarHtml(folderWords);
+
+            const studyBtn = document.getElementById('btn-sheet-study');
+            if (studyBtn) studyBtn.disabled = count === 0;
+
+            const rushPlayable = canBuildChoices(folderWords, wordsData, rushDirection);
+            const questPlayable = canBuildChoices(folderWords, wordsData, 'mix');
+            const spellPlayable = canBuildSpell(folderWords);
+            const folderBest = Number(getLangStats(currentLang).bestByCategory[key]) || 0;
+
+            document.getElementById('btn-sheet-rush').disabled = !rushPlayable;
+            document.getElementById('sheet-rush-sub').textContent = rushPlayable
+                ? (folderBest > 0 ? `ベスト ${folderBest}点` : '未記録')
+                : '3語以上必要';
+
+            document.getElementById('btn-sheet-quest').disabled = !questPlayable;
+            document.getElementById('sheet-quest-sub').textContent = questPlayable ? '最大8問' : '3語以上必要';
+
+            document.getElementById('btn-sheet-spell').disabled = !spellPlayable;
+            document.getElementById('sheet-spell-sub').textContent = spellPlayable ? '最大8問' : '1語以上必要';
+
+            document.getElementById('modal-folder-actions').style.display = 'flex';
+            history.pushState({ modal: true }, '', '');
+        }
+
+        function startCardStudyFromSheet() {
+            if (!activeSheetCategory) return;
+            const key = activeSheetCategory;
+            setQuizMode('category', key);
+            switchMainTab('study');
+            closeModals();
+        }
+
+        function startFolderRushFromSheet() {
+            if (!activeSheetCategory) return;
+            startFolderRush(activeSheetCategory);
+        }
+
+        function startFolderQuestFromSheet() {
+            if (!activeSheetCategory) return;
+            startFolderQuest(activeSheetCategory);
+        }
+
+        function startFolderSpellFromSheet() {
+            if (!activeSheetCategory) return;
+            startFolderSpell(activeSheetCategory);
+        }
+
+        function openCategoryEditFromSheet() {
+            if (!activeSheetCategory) return;
+            document.getElementById('modal-folder-actions').style.display = 'none';
+            openCategoryEdit(activeSheetCategory, true);
         }
 
                 function renderWordList() {
@@ -2693,7 +3013,7 @@ window.speakCard = speakCard;
             const filteredWords = wordsData.filter(w => w.category === activeEditCategory);
 
             if (filteredWords.length === 0) {
-                container.innerHTML = '<p style="text-align:center; color:#777; font-size:0.9rem;">このカテゴリーにはデータがありません</p>';
+                container.innerHTML = '<p class="text-muted" style="text-align:center; font-size:0.9rem;">このカテゴリーにはデータがありません</p>';
                 return;
             }
 
@@ -2704,16 +3024,16 @@ window.speakCard = speakCard;
                 const bucket = classifyWord(item, nowMs);
                 const meta = BUCKET_META[bucket];
                 const effScore = Math.round(computeEffectiveMemory(item, nowMs));
-                const textColor = bucket === 'fading' ? '#333' : 'white';
+                const textColor = bucket === 'fading' ? '#1f2937' : 'white';
 
                 div.innerHTML = `
                     <div style="flex:1; padding-right:10px;">
-                        <strong style="font-size:1.1rem; color:#333;">${escapeHtml(item.word)}</strong>
+                        <strong class="text-main" style="font-size:1.1rem;">${escapeHtml(item.word)}</strong>
                         <span style="font-size:0.7rem; padding:2px 6px; border-radius:10px; color:${textColor}; background-color:${meta.color}; margin-left:6px; vertical-align:middle;">
                             ${meta.label}${bucket === 'unlearned' ? '' : ` ${effScore}%`}
                         </span>
                         <br>
-                        <span style="color:#666; font-size:0.9rem; display:inline-block; margin-top:3px;">${escapeHtml(item.meaning)}</span>
+                        <span class="text-sub" style="font-size:0.9rem; display:inline-block; margin-top:3px;">${escapeHtml(item.meaning)}</span>
                     </div>
                     <div style="display:flex; flex-direction:column; gap:5px;">
                         <button class="btn btn-secondary" style="padding:6px; font-size:0.75rem; margin:0;" onclick="editWord('${item.id}', '${escapeJs(item.word)}', '${escapeJs(item.meaning)}')">✏️編集</button>
@@ -2751,7 +3071,7 @@ window.speakCard = speakCard;
                 }
             });
             
-            if(!hasCat) container.innerHTML = '<p style="text-align:center; color:#666;">学習可能なデータがありません</p>';
+            if(!hasCat) container.innerHTML = '<p class="text-muted" style="text-align:center;">学習可能なデータがありません</p>';
             document.getElementById('modal-cat-select').style.display = 'flex';
             history.pushState({ modal: true }, '', ''); // ◀ 【追加】
         }
@@ -2777,6 +3097,9 @@ window.speakCard = speakCard;
             const counts = countByBucket(targetWords);
             const chartTitle = isFolderScope ? `${getCatName(activeCategoryKey)} の記憶状態` : '全フォルダの記憶状態';
             const keys = ['mastered', 'shaky', 'fading', 'weak', 'unlearned'];
+            const isDark = document.body.classList.contains('dark-mode');
+            const chartTextColor = isDark ? '#e2e8f0' : '#374151';
+            const chartGridColor = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)';
 
             if (chartInstance) chartInstance.destroy();
             chartInstance = new Chart(ctx, {
@@ -2794,9 +3117,12 @@ window.speakCard = speakCard;
                     maintainAspectRatio: false,
                     plugins: {
                         legend: { display: false },
-                        title: { display: true, text: chartTitle, font: { size: 11 } }
+                        title: { display: true, text: chartTitle, color: chartTextColor, font: { size: 11 } }
                     },
-                    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                    scales: {
+                        x: { ticks: { color: chartTextColor }, grid: { display: false } },
+                        y: { beginAtZero: true, ticks: { stepSize: 1, color: chartTextColor }, grid: { color: chartGridColor } }
+                    }
                 }
             });
         }
@@ -2924,6 +3250,14 @@ window.speakCard = speakCard;
        window.toggleCardMenu = toggleCardMenu;
        window.closeCardMenu = closeCardMenu;
        window.handleGameFolderSelect = handleGameFolderSelect;
+       window.toggleTheme = toggleTheme;
+       window.toggleEmptyFolders = toggleEmptyFolders;
+       window.openFolderActions = openFolderActions;
+       window.startCardStudyFromSheet = startCardStudyFromSheet;
+       window.startFolderRushFromSheet = startFolderRushFromSheet;
+       window.startFolderQuestFromSheet = startFolderQuestFromSheet;
+       window.startFolderSpellFromSheet = startFolderSpellFromSheet;
+       window.openCategoryEditFromSheet = openCategoryEditFromSheet;
         
         // ▼ カテゴリ学習用パラメータとヘルパー関数（フォルダ内5分類フィルタ）
         let activeCategoryKey = null;           // 選択中のカテゴリキー

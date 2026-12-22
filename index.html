@@ -101,12 +101,14 @@
             <button class="btn btn-secondary" id="btn-mode-review" style="flex:1; padding: 10px 5px; font-size: 0.85rem;" onclick="setQuizMode('review')">復習</button>
         </div>
         
-        <!-- ▼ 【追加ここから】カテゴリ学習時のサブモード切替ボタン行 -->
-        <div class="controls" id="category-submode-controls" style="display: none; margin-bottom: 5px; gap: 5px;">
-            <button class="btn btn-primary" id="btn-cat-all" style="flex:1; padding: 8px 5px; font-size: 0.8rem;" onclick="setCategorySubMode('cat-all')">カテゴリ総復習</button>
-            <button class="btn btn-secondary" id="btn-cat-wrong" style="flex:1; padding: 8px 5px; font-size: 0.8rem;" onclick="setCategorySubMode('cat-wrong')">不正解を復習</button>
+        <!-- ▼ カテゴリ学習時のサブモード切替ボタン行（フォルダ内5分類フィルタ） -->
+        <div class="controls" id="category-submode-controls" style="display: none; margin-bottom: 5px; gap: 4px;">
+            <button class="btn btn-primary" id="btn-cat-all" style="flex:1; padding: 7px 3px; font-size: 0.75rem; margin: 2px;" onclick="setCategorySubMode('cat-all')">全語</button>
+            <button class="btn btn-secondary" id="btn-cat-weak" style="flex:1; padding: 7px 3px; font-size: 0.75rem; margin: 2px;" onclick="setCategorySubMode('weak')">苦手</button>
+            <button class="btn btn-secondary" id="btn-cat-fading" style="flex:1; padding: 7px 3px; font-size: 0.75rem; margin: 2px;" onclick="setCategorySubMode('fading')">忘れかけ</button>
+            <button class="btn btn-secondary" id="btn-cat-shaky" style="flex:1; padding: 7px 3px; font-size: 0.75rem; margin: 2px;" onclick="setCategorySubMode('shaky')">うろ覚え</button>
         </div>
-        <!-- ▲ 【追加ここまで】 -->
+        <!-- ▲ ここまで -->
 
         <div class="controls" id="current-card-edit-controls" style="margin-bottom: 10px; gap: 5px;">
             <button class="btn btn-secondary" style="flex:1; font-size: 0.8rem; padding: 8px 5px; background-color: #888;" onclick="editCurrentCard()">✏️ 現在のカードを編集</button>
@@ -218,8 +220,20 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, doc, updateDoc, deleteDoc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, doc, updateDoc, deleteDoc, getDoc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
         import { LANGUAGES } from "./languages.js";
+        import {
+            BUCKET_META,
+            createInitialMemoryFields,
+            normalizeWord,
+            computeEffectiveMemory,
+            classifyWord,
+            applyReviewResult,
+            countByBucket,
+            filterByBucket,
+            sortByPriority,
+            toMillis
+        } from "./memoryEngine.js";
 
         // ==========================================
         // Firebase設定
@@ -250,7 +264,117 @@
         const catKeys = ['cat_default', 'cat_1', 'cat_2', 'cat_3', 'cat_4', 'cat_5', 'cat_6', 'cat_7', 'cat_8', 'cat_9', 'cat_10'];
         let customCatNames = {};
         let activeEditCategory = 'cat_default';
-        let isEditMode = false; 
+        let isEditMode = false;
+
+        // Phase 1: バッチ同期・未送信退避用状態
+        const dirtyWordUpdates = new Map(); // wordId -> patchObject
+        let flushTimer = null;
+        let isFlushing = false;
+
+        function getPendingStorageKey() {
+            return currentUser ? `pending_word_updates_${currentUser.uid}_${currentLang}` : null;
+        }
+
+        function getLastCardStorageKey() {
+            return `last_card_id_${currentLang}_${currentMode}_${activeCategoryKey || 'all'}`;
+        }
+
+        function serializePatch(patch) {
+            return {
+                ...patch,
+                lastReviewedAt: toMillis(patch.lastReviewedAt),
+                lastWrongAt: toMillis(patch.lastWrongAt),
+                updatedAt: toMillis(patch.updatedAt)
+            };
+        }
+
+        function deserializePatch(raw) {
+            return {
+                ...raw,
+                lastReviewedAt: raw.lastReviewedAt != null ? new Date(raw.lastReviewedAt) : null,
+                lastWrongAt: raw.lastWrongAt != null ? new Date(raw.lastWrongAt) : null,
+                updatedAt: raw.updatedAt != null ? new Date(raw.updatedAt) : new Date()
+            };
+        }
+
+        function savePendingUpdates() {
+            const key = getPendingStorageKey();
+            if (!key) return;
+            if (dirtyWordUpdates.size === 0) {
+                localStorage.removeItem(key);
+                return;
+            }
+            const obj = {};
+            dirtyWordUpdates.forEach((patch, id) => {
+                obj[id] = serializePatch(patch);
+            });
+            localStorage.setItem(key, JSON.stringify(obj));
+        }
+
+        function restorePendingUpdatesToMemory() {
+            const key = getPendingStorageKey();
+            if (!key) return;
+            const rawText = localStorage.getItem(key);
+            if (!rawText) return;
+            try {
+                const parsed = JSON.parse(rawText);
+                Object.entries(parsed).forEach(([id, rawPatch]) => {
+                    const patch = deserializePatch(rawPatch);
+                    const target = wordsData.find(w => w.id === id);
+                    if (target) {
+                        Object.assign(target, patch);
+                        dirtyWordUpdates.set(id, patch);
+                    }
+                });
+            } catch (e) {
+                console.warn("未送信データの復元に失敗しました:", e);
+            }
+        }
+
+        function removePendingWord(id) {
+            dirtyWordUpdates.delete(id);
+            savePendingUpdates();
+        }
+
+        function scheduleFlush(delayMs = 2500) {
+            if (flushTimer) clearTimeout(flushTimer);
+            flushTimer = setTimeout(() => {
+                flushTimer = null;
+                flushDirtyWords();
+            }, delayMs);
+        }
+
+        async function flushDirtyWords() {
+            if (!currentUser || isFlushing || dirtyWordUpdates.size === 0) return;
+            if (flushTimer) {
+                clearTimeout(flushTimer);
+                flushTimer = null;
+            }
+            isFlushing = true;
+            const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
+            const snapshot = Array.from(dirtyWordUpdates.entries());
+
+            try {
+                const batch = writeBatch(db);
+                for (const [id, patch] of snapshot) {
+                    batch.update(doc(db, langConfig.collectionSuffix, id), patch);
+                }
+                await batch.commit();
+
+                // コミット中に再更新されていないエントリだけキューから削除
+                for (const [id, sentPatch] of snapshot) {
+                    if (dirtyWordUpdates.get(id) === sentPatch) {
+                        dirtyWordUpdates.delete(id);
+                    }
+                }
+                savePendingUpdates();
+            } catch (e) {
+                console.warn("バッチ同期に失敗しました（次回再送）:", e);
+                savePendingUpdates();
+            } finally {
+                isFlushing = false;
+            }
+        } 
 
         const langSelect = document.getElementById('lang-select');
         if (langSelect) {
@@ -299,7 +423,10 @@
         
         async function logout() {
             try {
+                await flushDirtyWords();
                 await signOut(auth);
+                activeCategoryKey = null;
+                dirtyWordUpdates.clear();
                 showBanner("ログアウト完了しました", "success");
             } catch (e) {
                 console.error(e);
@@ -346,9 +473,10 @@ async function resetCurrentCategory() {
             const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
             
             try {
-                // 2. 該当カテゴリに属するFirebase上の単語データをすべて削除
+                // 2. 該当カテゴリに属するFirebase上の単語データをすべて削除（未送信キューからも除去）
                 const targetWords = wordsData.filter(w => w.category === activeEditCategory);
                 for (const item of targetWords) {
+                    removePendingWord(item.id);
                     await deleteDoc(doc(db, langConfig.collectionSuffix, item.id));
                 }
 
@@ -428,9 +556,7 @@ async function resetCurrentCategory() {
                             uid: currentUser.uid,
                             word: item.word.trim(),
                             meaning: item.meaning.trim(),
-                            status: 'unlearned',
-                            reviewCount: 0,
-                            correctCount: 0,
+                            ...createInitialMemoryFields(),
                             category: activeEditCategory,
                             createdAt: new Date(),
                             updatedAt: new Date()
@@ -526,26 +652,27 @@ async function resetCurrentCategory() {
                 const q = query(collection(db, suffix), where("uid", "==", currentUser.uid), orderBy("createdAt", "desc"));
                 const snap = await getDocs(q);
                 wordsData = [];
-                snap.forEach(doc => {
-                    const data = doc.data();
-                    if (!data.category) data.category = 'cat_default';
-                    wordsData.push({ id: doc.id, ...data });
+                snap.forEach(d => {
+                    wordsData.push(normalizeWord({ id: d.id, ...d.data() }));
                 });
             } catch (err) {
                 const fallbackQ = query(collection(db, suffix), where("uid", "==", currentUser.uid));
                 const snap = await getDocs(fallbackQ);
                 wordsData = [];
-                snap.forEach(doc => {
-                    const data = doc.data();
-                    if (!data.category) data.category = 'cat_default';
-                    wordsData.push({ id: doc.id, ...data });
+                snap.forEach(d => {
+                    wordsData.push(normalizeWord({ id: d.id, ...d.data() }));
                 });
+            }
+
+            // 未送信の記憶度更新があればメモリに上書き復元し、裏で再送を試みる
+            restorePendingUpdatesToMemory();
+            if (dirtyWordUpdates.size > 0) {
+                scheduleFlush(500);
             }
             
             wordsData.sort((a, b) => catKeys.indexOf(a.category) - catKeys.indexOf(b.category));
             
             setQuizMode(currentMode);
-            updateChart();
             renderFolders();
             if (document.getElementById('modal-cat-edit').style.display === 'flex') {
                 renderWordList(); 
@@ -562,15 +689,16 @@ async function resetCurrentCategory() {
             document.getElementById('move-category-controls').style.display = hasData ? 'flex' : 'none';
 
             if (!hasData) {
-                document.getElementById('card-front-text').textContent = currentMode === 'review' ? "復習完了🎉" : "項目がありません";
+                const isFilteredReview = currentMode === 'review' || (currentMode === 'category' && currentCategorySubMode !== 'cat-all');
+                document.getElementById('card-front-text').textContent = isFilteredReview ? "該当する復習完了🎉" : "項目がありません";
                 document.getElementById('card-back-text').textContent = "";
                 return;
             }
 
             if (currentIndex >= quizWords.length) currentIndex = 0;
             const current = quizWords[currentIndex];
-if (current && current.id) {
-                localStorage.setItem(`last_card_id_${currentLang}_${currentMode}`, current.id);
+            if (current && current.id) {
+                localStorage.setItem(getLastCardStorageKey(), current.id);
             }
             
             // 表面に「意味（日本語）」、裏面に「単語（英語）」を設定
@@ -584,35 +712,47 @@ if (current && current.id) {
             card.classList.toggle('flipped');
         }
 
-        async function setWordStatus(status) {
+        function setWordStatus(status) {
             if (quizWords.length === 0 || !currentUser) return;
             
             const current = quizWords[currentIndex];
-            const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
-            const docRef = doc(db, langConfig.collectionSuffix, current.id);
+            const nowMs = Date.now();
+            const patch = applyReviewResult(current, {
+                isCorrect: status === 'correct',
+                mode: 'card',
+                responseMs: null,
+                isRetry: false,
+                nowMs
+            });
 
-            const nReview = (current.reviewCount || 0) + 1;
-            const nCorrect = (current.correctCount || 0) + (status === 'correct' ? 1 : 0);
+            Object.assign(current, patch);
+            dirtyWordUpdates.set(current.id, patch);
+            savePendingUpdates();
+            scheduleFlush(dirtyWordUpdates.size >= 5 ? 200 : 2500);
 
-            try {
-                await updateDoc(docRef, { reviewCount: nReview, correctCount: nCorrect, status: status, updatedAt: new Date() });
-                current.reviewCount = nReview;
-                current.correctCount = nCorrect;
-                current.status = status;
-                
-                updateChart();
-                showBanner(status === 'correct' ? "正解 ⭕" : "チェックしました ❌", "success");
+            updateChart();
+            renderFolders();
+            const newBucket = classifyWord(current, nowMs);
+            const scoreDisplay = Math.round(computeEffectiveMemory(current, nowMs));
+            showBanner(
+                status === 'correct'
+                    ? `正解 ⭕ (${BUCKET_META[newBucket].label} / 記憶度${scoreDisplay}%)`
+                    : `不正解 ❌ (${BUCKET_META[newBucket].label} / 記憶度${scoreDisplay}%)`,
+                status === 'correct' ? "success" : "error"
+            );
 
-                if (currentMode === 'review' && status === 'correct') {
-                    quizWords.splice(currentIndex, 1); 
-                    if (currentIndex >= quizWords.length) currentIndex = 0;
-                    renderCard();
-                } else {
-                    nextCard();
-                }
-            } catch (e) {
-                console.error(e);
-                showBanner("ステータスの同期に失敗", "error");
+            const removedFromReview = currentMode === 'review' && newBucket !== 'weak' && newBucket !== 'fading';
+            const removedFromCatFilter =
+                currentMode === 'category' &&
+                currentCategorySubMode !== 'cat-all' &&
+                newBucket !== currentCategorySubMode;
+
+            if (removedFromReview || removedFromCatFilter) {
+                quizWords.splice(currentIndex, 1);
+                if (currentIndex >= quizWords.length) currentIndex = 0;
+                renderCard();
+            } else {
+                nextCard();
             }
         }
 
@@ -693,6 +833,7 @@ window.speakCard = speakCard;
             
             const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
             try {
+                await flushDirtyWords();
                 await updateDoc(doc(db, langConfig.collectionSuffix, current.id), { word: wVal, meaning: mVal, updatedAt: new Date() });
                 showBanner("カードを更新しました", "success");
                 closeQuickEdit();
@@ -709,6 +850,8 @@ window.speakCard = speakCard;
             const current = quizWords[currentIndex];
             const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
             try {
+                removePendingWord(current.id);
+                await flushDirtyWords();
                 await deleteDoc(doc(db, langConfig.collectionSuffix, current.id));
                 showBanner("カードを削除しました", "success");
                 await loadWords();
@@ -750,6 +893,7 @@ window.speakCard = speakCard;
             const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
             
             try {
+                await flushDirtyWords();
                 await updateDoc(doc(db, langConfig.collectionSuffix, current.id), { category: newCategoryKey, updatedAt: new Date() });
                 showBanner("新しいカテゴリに移動しました", "success");
                 closeModals();
@@ -791,6 +935,7 @@ window.speakCard = speakCard;
             }
 
             try {
+                await flushDirtyWords();
                 if (isEditMode) {
                     const id = editId;
                     await updateDoc(doc(db, langConfig.collectionSuffix, id), {
@@ -800,9 +945,13 @@ window.speakCard = speakCard;
                     cancelEditMode();
                 } else {
                     await addDoc(collection(db, langConfig.collectionSuffix), {
-                        uid: currentUser.uid, word: wVal, meaning: mVal, status: 'unlearned', reviewCount: 0, correctCount: 0,
-                        category: activeEditCategory, 
-                        createdAt: new Date(), updatedAt: new Date()
+                        uid: currentUser.uid,
+                        word: wVal,
+                        meaning: mVal,
+                        ...createInitialMemoryFields(),
+                        category: activeEditCategory,
+                        createdAt: new Date(),
+                        updatedAt: new Date()
                     });
                     showBanner("新しい学習項目を登録しました", "success");
                     wInput.value = ''; mInput.value = '';
@@ -843,6 +992,8 @@ window.speakCard = speakCard;
             if (!confirm("この学習項目データを削除しますか？")) return;
             const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
             try {
+                removePendingWord(id);
+                await flushDirtyWords();
                 await deleteDoc(doc(db, langConfig.collectionSuffix, id));
                 showBanner("学習項目を削除しました", "success");
                 await loadWords();
@@ -855,8 +1006,11 @@ window.speakCard = speakCard;
             catKeys.forEach(key => {
                 const div = document.createElement('div');
                 div.className = 'folder-item' + (key === 'cat_default' ? ' default' : '');
-                const count = wordsData.filter(w => w.category === key).length;
-                div.innerHTML = `${getCatName(key)} <br><span style="font-size:0.75rem; color:#888;">${count} 項目</span>`;
+                const folderWords = wordsData.filter(w => w.category === key);
+                const count = folderWords.length;
+                const dueCount = filterByBucket(folderWords, 'due').length;
+                const dueLabel = dueCount > 0 ? ` / <span style="color:#dc3545;">要復習 ${dueCount}</span>` : '';
+                div.innerHTML = `${getCatName(key)} <br><span style="font-size:0.75rem; color:#888;">${count} 項目${dueLabel}</span>`;
                 div.onclick = () => openCategoryEdit(key); // ⭕ タップ時にカテゴリー編集モーダルを開く処理を追加
                 container.appendChild(div);
             });
@@ -873,18 +1027,20 @@ window.speakCard = speakCard;
                 return;
             }
 
+            const nowMs = Date.now();
             filteredWords.forEach(item => {
                 const div = document.createElement('div');
                 div.className = 'word-item';
-                let badgeStyle = 'background-color:#6c757d;';
-                if (item.status === 'correct') badgeStyle = 'background-color:#28a745;';
-                if (item.status === 'wrong') badgeStyle = 'background-color:#dc3545;';
+                const bucket = classifyWord(item, nowMs);
+                const meta = BUCKET_META[bucket];
+                const effScore = Math.round(computeEffectiveMemory(item, nowMs));
+                const textColor = bucket === 'fading' ? '#333' : 'white';
 
                 div.innerHTML = `
                     <div style="flex:1; padding-right:10px;">
                         <strong style="font-size:1.1rem; color:#333;">${escapeHtml(item.word)}</strong>
-                        <span style="font-size:0.7rem; padding:2px 6px; border-radius:10px; color:white; ${badgeStyle} margin-left:6px; vertical-align:middle;">
-                            ${item.status === 'correct' ? '正解' : item.status === 'wrong' ? '不正解' : '未学習'}
+                        <span style="font-size:0.7rem; padding:2px 6px; border-radius:10px; color:${textColor}; background-color:${meta.color}; margin-left:6px; vertical-align:middle;">
+                            ${meta.label}${bucket === 'unlearned' ? '' : ` ${effScore}%`}
                         </span>
                         <br>
                         <span style="color:#666; font-size:0.9rem; display:inline-block; margin-top:3px;">${escapeHtml(item.meaning)}</span>
@@ -904,15 +1060,19 @@ window.speakCard = speakCard;
             let hasCat = false;
             
             catKeys.forEach(key => {
-                const count = wordsData.filter(w => w.category === key).length;
+                const folderWords = wordsData.filter(w => w.category === key);
+                const count = folderWords.length;
                 if (count > 0) {
                     hasCat = true;
+                    const dueCount = filterByBucket(folderWords, 'due').length;
                     const btn = document.createElement('button');
                     btn.className = 'btn btn-primary';
                     btn.style.width = '100%';
                     btn.style.marginBottom = '10px';
                     btn.style.padding = '12px';
-                    btn.textContent = `${getCatName(key)} (${count}項目)`;
+                    btn.textContent = dueCount > 0
+                        ? `${getCatName(key)} (${count}項目 / 要復習 ${dueCount})`
+                        : `${getCatName(key)} (${count}項目)`;
                     btn.onclick = () => {
                         setQuizMode('category', key);
                         closeModals();
@@ -938,17 +1098,40 @@ window.speakCard = speakCard;
         function updateChart() {
             const ctx = document.getElementById('progressChart')?.getContext('2d');
             if (!ctx) return;
-            const ok = wordsData.filter(w => w.status === 'correct').length;
-            const ng = wordsData.filter(w => w.status === 'wrong').length;
-            const fresh = wordsData.filter(w => !w.status || w.status === 'unlearned').length;
+
+            const isFolderScope = currentMode === 'category' && Boolean(activeCategoryKey);
+            const targetWords = isFolderScope
+                ? wordsData.filter(w => w.category === activeCategoryKey)
+                : wordsData;
+            const counts = countByBucket(targetWords);
+            const chartTitle = isFolderScope ? `${getCatName(activeCategoryKey)} の記憶状態` : '全フォルダの記憶状態';
+            const keys = ['mastered', 'shaky', 'fading', 'weak', 'unlearned'];
+
             if (chartInstance) chartInstance.destroy();
             chartInstance = new Chart(ctx, {
-                type: 'bar', data: { labels: ['正解', '不正解', '未学習'], datasets: [{ data: [ok, ng, fresh], backgroundColor: ['#28a745', '#dc3545', '#6c757d'], borderRadius: 4 }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+                type: 'bar',
+                data: {
+                    labels: keys.map(k => BUCKET_META[k].label),
+                    datasets: [{
+                        data: keys.map(k => counts[k]),
+                        backgroundColor: keys.map(k => BUCKET_META[k].color),
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        title: { display: true, text: chartTitle, font: { size: 11 } }
+                    },
+                    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+                }
             });
         }
 
-        function handleLangChange(langKey) {
+        async function handleLangChange(langKey) {
+            await flushDirtyWords();
             localStorage.setItem('selected_lang', langKey);
             window.location.reload();
         }
@@ -1001,9 +1184,9 @@ window.speakCard = speakCard;
        window.openCategoryEdit = openCategoryEdit;
        window.setCategorySubMode = setCategorySubMode; // ← ここで新しくグローバル登録
         
-        // ▼ 【追加ここから】カテゴリ学習用パラメータとヘルパー関数
+        // ▼ カテゴリ学習用パラメータとヘルパー関数（フォルダ内5分類フィルタ）
         let activeCategoryKey = null;           // 選択中のカテゴリキー
-        let currentCategorySubMode = 'cat-all'; // 'cat-all' (総復習) または 'cat-wrong' (不正解)
+        let currentCategorySubMode = 'cat-all'; // 'cat-all' | 'weak' | 'fading' | 'shaky'
 
         function setCategorySubMode(subMode) {
             currentCategorySubMode = subMode;
@@ -1014,24 +1197,25 @@ window.speakCard = speakCard;
         }
 
         function updateCategorySubModeUI() {
-            const btnAll = document.getElementById('btn-cat-all');
-            const btnWrong = document.getElementById('btn-cat-wrong');
-            if (btnAll && btnWrong) {
-                btnAll.className = currentCategorySubMode === 'cat-all' ? 'btn btn-primary' : 'btn btn-secondary';
-                btnWrong.className = currentCategorySubMode === 'cat-wrong' ? 'btn btn-primary' : 'btn btn-secondary';
-            }
+            const map = {
+                'cat-all': 'btn-cat-all',
+                'weak': 'btn-cat-weak',
+                'fading': 'btn-cat-fading',
+                'shaky': 'btn-cat-shaky'
+            };
+            Object.entries(map).forEach(([mode, id]) => {
+                const btn = document.getElementById(id);
+                if (btn) btn.className = currentCategorySubMode === mode ? 'btn btn-primary' : 'btn btn-secondary';
+            });
         }
 
         function applyCategoryFilter() {
             if (!activeCategoryKey) return;
             const baseCatWords = wordsData.filter(w => w.category === activeCategoryKey);
-            if (currentCategorySubMode === 'cat-wrong') {
-                quizWords = baseCatWords.filter(w => w.status === 'wrong');
-            } else {
-                quizWords = baseCatWords; // カテゴリ総復習（全単語）
-            }
+            const filtered = filterByBucket(baseCatWords, currentCategorySubMode);
+            quizWords = currentCategorySubMode === 'cat-all' ? filtered : sortByPriority(filtered);
         }
-        // ▲ 【追加ここまで】
+        // ▲ ここまで
 
         function setQuizMode(mode, categoryKey = null) {
             currentMode = mode;
@@ -1055,20 +1239,20 @@ window.speakCard = speakCard;
                 applyCategoryFilter();
             } else if (mode === 'review') {
                 activeCategoryKey = null;
-                // カテゴリに縛られず、不正解の単語を全て出題
-                quizWords = wordsData.filter(w => w.status === 'wrong');
+                // 苦手＋忘れかけの単語を優先度順に出題
+                quizWords = sortByPriority(filterByBucket(wordsData, 'due'));
             } else {
                 activeCategoryKey = null;
                 quizWords = [...wordsData];
             }
 
             // ==========================================
-            // ★ 最後に学習したカードの位置を復元する処理
+            // ★ 最後に学習したカードの位置を復元する処理（保存キー統一）
             // ==========================================
             currentIndex = 0; // デフォルトは先頭
             
             if (quizWords.length > 0) {
-                const savedCardId = localStorage.getItem(`last_card_id_${currentLang}_${currentMode}_${activeCategoryKey || 'all'}`);
+                const savedCardId = localStorage.getItem(getLastCardStorageKey());
                 if (savedCardId) {
                     const foundIndex = quizWords.findIndex(w => w.id === savedCardId);
                     if (foundIndex !== -1) {
@@ -1078,6 +1262,7 @@ window.speakCard = speakCard;
             }
             // ==========================================
 
+            updateChart();
             renderCard();
         }
         window.setQuizMode = setQuizMode;
@@ -1091,6 +1276,17 @@ window.speakCard = speakCard;
             }
         });
         // ▲ 【追加ここまで】
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+                savePendingUpdates();
+                flushDirtyWords();
+            }
+        });
+        window.addEventListener('pagehide', () => {
+            savePendingUpdates();
+            flushDirtyWords();
+        });
     </script>
 
     <script>

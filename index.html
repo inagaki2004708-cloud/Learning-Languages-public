@@ -110,6 +110,27 @@
         .quest-result-badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: bold; background: #d4edda; color: #155724; margin-bottom: 6px; }
         .quest-result-badge.is-perfect { background: #fff3cd; color: #856404; }
         .quest-mistake-tag { font-size: 0.7rem; padding: 1px 6px; border-radius: 8px; background: #d4edda; color: #155724; margin-left: 6px; }
+
+        /* Phase 4: BP・ストリークHUD & スペル入力モード */
+        .user-stats-hud { display: flex; justify-content: space-between; align-items: center; gap: 6px; background: white; border-radius: 12px; padding: 8px 12px; margin: 4px 0 8px 0; box-shadow: 0 2px 5px rgba(0,0,0,0.05); width: 100%; box-sizing: border-box; flex-wrap: wrap; }
+        .stats-pill-group { display: flex; align-items: center; gap: 6px; }
+        .stats-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 0.85rem; font-weight: bold; padding: 4px 10px; border-radius: 999px; background: #f0f2f5; color: #333; }
+        .stats-pill.is-streak { background: #fff3e0; color: #e65100; }
+        .stats-pill.is-streak-done { background: #e8f5e9; color: #2e7d32; }
+        .stats-pill.is-bp { background: #e3f2fd; color: #0056b3; }
+        .stats-status-text { font-size: 0.72rem; color: #666; text-align: right; }
+        .stats-status-text.is-done { color: #2e7d32; font-weight: bold; }
+        .btn-spell { background-color: #6f42c1; color: white; }
+        .btn-spell:disabled { background-color: #ccc; cursor: not-allowed; }
+        .spell-progress-fill { height: 100%; width: 0%; background: #6f42c1; transition: width 0.25s ease, background-color 0.2s; }
+        .spell-progress-fill.is-retry { background: #fd7e14; }
+        .spell-hint-box { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.05rem; letter-spacing: 0.08em; color: #495057; background: #f8f9fa; border: 1px dashed #ced4da; border-radius: 8px; padding: 8px 12px; margin-top: 10px; max-width: 100%; word-break: break-word; }
+        .spell-input { width: 100%; padding: 13px 14px; font-size: 1.15rem; font-weight: bold; text-align: center; border: 2px solid #ced4da; border-radius: 12px; box-sizing: border-box; background: white; color: #222; outline: none; transition: border-color 0.15s, background-color 0.15s; user-select: text; -webkit-user-select: text; }
+        .spell-input:focus { border-color: #6f42c1; }
+        .spell-input.is-correct { border-color: #28a745; background-color: #d4edda; color: #155724; }
+        .spell-input.is-wrong { border-color: #dc3545; background-color: #f8d7da; color: #721c24; }
+        .spell-action-row { display: flex; gap: 6px; margin-top: 8px; }
+        .spell-sub-row { display: flex; gap: 6px; margin-top: 6px; }
     </style>
 </head>
 <body>
@@ -134,6 +155,14 @@
         </div>
         
         <h1 id="view-title">学習帳</h1>
+
+        <div id="user-stats-hud" class="user-stats-hud">
+            <div class="stats-pill-group">
+                <span id="hud-streak" class="stats-pill is-streak">🔥 0日連続</span>
+                <span id="hud-bp" class="stats-pill is-bp">⭐ 0 BP</span>
+            </div>
+            <span id="hud-today-status" class="stats-status-text">4時更新</span>
+        </div>
         
         <div style="width: 100%; height: 130px; margin: 10px 0 5px 0;">
             <canvas id="progressChart"></canvas>
@@ -168,8 +197,12 @@
                 <button class="btn btn-audio-toggle" id="btn-quest-listening-toggle" style="margin:0; padding: 8px 10px; font-size: 0.8rem; white-space: nowrap;" onclick="toggleQuestListening()">🔊 音声あり</button>
                 <button class="btn btn-quest" id="btn-start-folder-quest" style="flex:1; margin:0; padding: 8px 12px; font-size: 0.85rem; white-space: nowrap;" onclick="startFolderQuest()">🧭 冒険クエスト (最大8問)</button>
             </div>
-            <div style="display:flex; justify-content:space-between; gap:8px; font-size: 0.74rem; color: #7a5c00;">
+            <div class="rush-launch-row">
+                <button class="btn btn-spell" id="btn-start-folder-spell" style="flex:1; margin:0; padding: 8px 12px; font-size: 0.85rem; white-space: nowrap;" onclick="startFolderSpell()">✍️ スペル入力 (最大8問)</button>
+            </div>
+            <div style="display:flex; justify-content:space-between; gap:8px; font-size: 0.74rem; color: #7a5c00; flex-wrap: wrap;">
                 <span id="quest-launch-info"></span>
+                <span id="spell-launch-info"></span>
                 <span id="rush-launch-best" style="text-align: right;"></span>
             </div>
         </div>
@@ -309,6 +342,68 @@
         </div>
     </section>
 
+    <!-- ▼ Phase 4: スペル入力専用ビュー -->
+    <section id="spell-view" class="view-section">
+        <div class="rush-header">
+            <button class="btn btn-secondary" style="margin:0; padding: 6px 12px; font-size: 0.8rem;" onclick="abortSpell()">← 中断</button>
+            <div id="spell-folder-name" style="font-weight: bold; font-size: 0.9rem; color: #444; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></div>
+            <button class="btn btn-secondary" style="margin:0; padding: 5px 10px; font-size: 0.75rem; white-space: nowrap;" onclick="speakSpellPrompt()">🔊 音声</button>
+        </div>
+
+        <div class="rush-timer-track">
+            <div id="spell-progress-bar-fill" class="spell-progress-fill"></div>
+        </div>
+
+        <div class="rush-stats-bar" style="align-items: center;">
+            <span id="spell-progress-text">1 / 8 問</span>
+            <span id="spell-phase-badge" class="quest-phase-badge">スペル挑戦中</span>
+        </div>
+
+        <div id="spell-playing-panel">
+            <div class="rush-prompt-card">
+                <span id="spell-kind-label" class="rush-kind-badge">意味 → スペル入力</span>
+                <div id="spell-prompt-text" class="rush-prompt-text"></div>
+                <div id="spell-hint-text" class="spell-hint-box"></div>
+            </div>
+            <div id="spell-feedback-text" class="rush-feedback-line"></div>
+            <form id="spell-form" onsubmit="event.preventDefault(); submitSpellAnswer();">
+                <input
+                    id="spell-input"
+                    class="spell-input"
+                    type="text"
+                    placeholder="スペルを入力"
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                >
+                <div class="spell-action-row">
+                    <button id="btn-spell-submit" type="submit" class="btn btn-spell" style="flex:1; margin:0; padding: 12px;">判定する</button>
+                </div>
+            </form>
+            <div class="spell-sub-row">
+                <button id="btn-spell-hint" type="button" class="btn btn-secondary" style="flex:1; margin:0; padding: 9px; font-size: 0.85rem;" onclick="revealSpellHint()">💡 ヒントを1文字開く</button>
+                <button id="btn-spell-giveup" type="button" class="btn btn-danger" style="flex:1; margin:0; padding: 9px; font-size: 0.85rem;" onclick="giveUpSpellQuestion()">❓ わからない</button>
+            </div>
+        </div>
+
+        <div id="spell-result-panel" style="display: none;">
+            <div class="rush-result-card">
+                <div id="spell-result-badge" class="quest-result-badge">SPELL CLEAR!</div>
+                <div id="spell-result-score" class="rush-result-score" style="color: #6f42c1;">0 / 0</div>
+                <div id="spell-result-stats" class="rush-result-grid"></div>
+                <div id="spell-result-mistakes-wrap" style="display:none; text-align: left;">
+                    <div style="font-size: 0.85rem; font-weight: bold; color: #856404; margin-top: 8px;">今回つまずいた単語（リベンジ対象）</div>
+                    <div id="spell-result-mistakes" class="rush-mistake-list"></div>
+                </div>
+                <div style="display: flex; gap: 8px; margin-top: 16px;">
+                    <button class="btn btn-spell" style="flex:1; margin:0; padding: 12px;" onclick="retrySpell()">もう1セット</button>
+                    <button class="btn btn-secondary" style="flex:1; margin:0; padding: 12px;" onclick="exitSpell()">フォルダへ戻る</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <div id="modal-cat-move" class="modal-overlay">
         <div class="modal-content" style="min-height: auto; border-radius: 15px;">
              <button class="btn btn-secondary" style="position: absolute; top: 15px; right: 15px; padding: 6px 14px; margin: 0; font-size: 0.85rem; border-radius: 8px;" onclick="closeModals()">戻る</button>            
@@ -338,8 +433,9 @@
                 <button class="btn btn-danger" style="margin:0; padding: 10px 12px;" onclick="resetCurrentCategory()">リセット</button>
             </div>
             <div style="display:flex; gap:6px; margin-bottom: 12px;">
-                <button id="btn-modal-folder-rush" class="btn btn-rush" style="flex:1; margin:0; padding: 10px 6px; font-size: 0.85rem;" onclick="startFolderRushFromEdit()">⚡ 50秒ラッシュ</button>
-                <button id="btn-modal-folder-quest" class="btn btn-quest" style="flex:1; margin:0; padding: 10px 6px; font-size: 0.85rem;" onclick="startFolderQuestFromEdit()">🧭 冒険クエスト</button>
+                <button id="btn-modal-folder-rush" class="btn btn-rush" style="flex:1; margin:0; padding: 10px 4px; font-size: 0.78rem; white-space: nowrap;" onclick="startFolderRushFromEdit()">⚡ ラッシュ</button>
+                <button id="btn-modal-folder-quest" class="btn btn-quest" style="flex:1; margin:0; padding: 10px 4px; font-size: 0.78rem; white-space: nowrap;" onclick="startFolderQuestFromEdit()">🧭 クエスト</button>
+                <button id="btn-modal-folder-spell" class="btn btn-spell" style="flex:1; margin:0; padding: 10px 4px; font-size: 0.78rem; white-space: nowrap;" onclick="startFolderSpellFromEdit()">✍️ スペル</button>
             </div>
 
             <div class="form-group" style="margin-top: 0;">
@@ -399,7 +495,13 @@
             sortByPriority,
             toMillis
         } from "./memoryEngine.js";
-        import { canBuildChoices } from "./questionBuilder.js";
+        import {
+            canBuildChoices,
+            canBuildSpell,
+            buildSpellQuestion,
+            evaluateSpellAnswer,
+            createSpellHint
+        } from "./questionBuilder.js";
         import {
             RushGameLoop,
             QuestGameLoop,
@@ -574,9 +676,53 @@
                 rushHighScore: Number(existing.rushHighScore) || 0,
                 rushBestCombo: Number(existing.rushBestCombo) || 0,
                 questClears: Number(existing.questClears) || 0,
+                spellClears: Number(existing.spellClears) || 0,
                 totalSessions: Number(existing.totalSessions) || 0,
                 bestByCategory: { ...(existing.bestByCategory || {}) }
             };
+        }
+
+        function getPreviousLogicalDateString(ymd) {
+            const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
+            if (!match) return null;
+            const d = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+            d.setDate(d.getDate() - 1);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function updateUserStatsHUD() {
+            const streakEl = document.getElementById('hud-streak');
+            const bpEl = document.getElementById('hud-bp');
+            const statusEl = document.getElementById('hud-today-status');
+            if (!streakEl || !bpEl || !statusEl) return;
+
+            const today = getLogicalDateString();
+            const yesterday = getPreviousLogicalDateString(today);
+            const last = userStats?.lastStudyDate || null;
+            const rawStreak = Number(userStats?.streakDays) || 0;
+            const totalBp = Number(userStats?.totalBp) || 0;
+
+            const studiedToday = Boolean(last && last === today);
+            const alive = Boolean(last && (last === today || last === yesterday));
+            const displayStreak = alive ? rawStreak : 0;
+
+            streakEl.textContent = `🔥 ${displayStreak}日連続`;
+            streakEl.classList.toggle('is-streak-done', studiedToday);
+            bpEl.textContent = `⭐ ${totalBp.toLocaleString()} BP`;
+
+            if (studiedToday) {
+                statusEl.textContent = '✅ 本日達成 (4時更新)';
+                statusEl.classList.add('is-done');
+            } else if (displayStreak > 0) {
+                statusEl.textContent = '本日未達成 (4時までに継続)';
+                statusEl.classList.remove('is-done');
+            } else {
+                statusEl.textContent = '今日からスタート (4時更新)';
+                statusEl.classList.remove('is-done');
+            }
         }
 
         async function loadUserStats() {
@@ -606,8 +752,10 @@
             } catch (e) {
                 console.warn("userStatsの読み込みエラー（ローカル値を使用）:", e);
             }
+            updateUserStatsHUD();
             updateRushLaunchUI();
             updateQuestLaunchUI();
+            updateSpellLaunchUI();
         }
 
         async function saveUserStatsAfterRush(categoryKey, summary) {
@@ -620,6 +768,7 @@
 
             const nextFolderBest = Math.max(prevFolderBest, summary.score);
             const nextLang = {
+                ...prevLang,
                 rushHighScore: Math.max(prevLang.rushHighScore, summary.score),
                 rushBestCombo: Math.max(prevLang.rushBestCombo, summary.maxCombo),
                 questClears: prevLang.questClears,
@@ -641,6 +790,7 @@
                 }
             };
             userStats = nextStats;
+            updateUserStatsHUD();
 
             const lsKey = getUserStatsStorageKey();
             if (lsKey) localStorage.setItem(lsKey, JSON.stringify(nextStats));
@@ -694,9 +844,7 @@
             const folderWords = wordsData.filter(w => w.category === activeEditCategory);
             const playable = canBuildChoices(folderWords, wordsData, rushDirection);
             modalBtn.disabled = !playable;
-            modalBtn.textContent = playable
-                ? "⚡ このフォルダで50秒ラッシュを開始"
-                : "※3択には同言語で3語以上の登録が必要です";
+            modalBtn.textContent = playable ? "⚡ ラッシュ" : "※3語以上必要";
         }
 
         const rushLoop = new RushGameLoop({
@@ -982,6 +1130,7 @@
                 }
             };
             userStats = nextStats;
+            updateUserStatsHUD();
 
             const lsKey = getUserStatsStorageKey();
             if (lsKey) localStorage.setItem(lsKey, JSON.stringify(nextStats));
@@ -1265,6 +1414,462 @@
             speakText(currentQuestQuestion.audioText);
         }
 
+        // Phase 4: スペル入力モード状態とヘルパー
+        const SPELL_DEFAULT_SIZE = 8;
+        let currentSpellCategoryKey = null;
+        let spellQueue = [];
+        let spellRetryQueue = [];
+        let spellPhase = 'IDLE'; // 'IDLE' | 'MAIN' | 'RETRY' | 'FINISHED'
+        let spellCurrentWord = null;
+        let spellCurrentQuestion = null;
+        let spellInitialCount = 0;
+        let spellMainDoneCount = 0;
+        let spellFirstTryCorrect = 0;
+        let spellTotalAttempts = 0;
+        let spellRetryAttempts = 0;
+        let spellHintLevel = 0;
+        let spellHintUsedCurrent = false;
+        let spellHintUsedAnyCount = 0;
+        let spellTypoRetryUsed = false;
+        let spellAwaitingNext = false;
+        let spellResponseMsList = [];
+        let spellMistakeMap = new Map();
+        let spellSessionBp = 0;
+
+        function resetSpellState() {
+            stopSpeech();
+            spellQueue = [];
+            spellRetryQueue = [];
+            spellPhase = 'IDLE';
+            spellCurrentWord = null;
+            spellCurrentQuestion = null;
+            spellInitialCount = 0;
+            spellMainDoneCount = 0;
+            spellFirstTryCorrect = 0;
+            spellTotalAttempts = 0;
+            spellRetryAttempts = 0;
+            spellHintLevel = 0;
+            spellHintUsedCurrent = false;
+            spellHintUsedAnyCount = 0;
+            spellTypoRetryUsed = false;
+            spellAwaitingNext = false;
+            spellResponseMsList = [];
+            spellMistakeMap = new Map();
+            spellSessionBp = 0;
+        }
+
+        function shuffleArray(items) {
+            const arr = [...items];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function updateSpellLaunchUI() {
+            const btn = document.getElementById('btn-start-folder-spell');
+            const infoEl = document.getElementById('spell-launch-info');
+            if (!btn || !infoEl || !activeCategoryKey) return;
+
+            const folderWords = wordsData.filter(w => w.category === activeCategoryKey);
+            const playable = canBuildSpell(folderWords);
+            btn.disabled = !playable;
+
+            const clears = getLangStats(currentLang).spellClears;
+            infoEl.textContent = playable ? `スペルクリア: ${clears} 回` : '※1語以上で解放';
+        }
+
+        function updateModalSpellButton() {
+            const modalBtn = document.getElementById('btn-modal-folder-spell');
+            if (!modalBtn) return;
+            const folderWords = wordsData.filter(w => w.category === activeEditCategory);
+            const playable = canBuildSpell(folderWords);
+            modalBtn.disabled = !playable;
+            modalBtn.textContent = playable ? '✍️ スペル' : '※1語以上必要';
+        }
+
+        async function saveUserStatsAfterSpell(summary) {
+            if (!currentUser) return;
+            if (!userStats) userStats = createDefaultUserStats();
+
+            const prevLang = getLangStats(currentLang);
+            const nextLang = {
+                ...prevLang,
+                spellClears: prevLang.spellClears + 1,
+                totalSessions: prevLang.totalSessions + 1
+            };
+            const logicalDate = getLogicalDateString();
+            const nextStats = {
+                totalBp: (Number(userStats.totalBp) || 0) + summary.bpEarned,
+                streakDays: computeNextStreak(userStats, logicalDate),
+                lastStudyDate: logicalDate,
+                byLang: {
+                    ...(userStats.byLang || {}),
+                    [currentLang]: nextLang
+                }
+            };
+            userStats = nextStats;
+            updateUserStatsHUD();
+
+            const lsKey = getUserStatsStorageKey();
+            if (lsKey) localStorage.setItem(lsKey, JSON.stringify(nextStats));
+
+            try {
+                await setDoc(doc(db, "userStats", currentUser.uid), {
+                    totalBp: nextStats.totalBp,
+                    streakDays: nextStats.streakDays,
+                    lastStudyDate: nextStats.lastStudyDate,
+                    byLang: {
+                        [currentLang]: nextLang
+                    },
+                    updatedAt: new Date()
+                }, { merge: true });
+            } catch (e) {
+                console.warn("spell userStatsのクラウド保存に失敗（ローカル保存済み）:", e);
+            }
+        }
+
+        function getMaxHintReveal(hintBase) {
+            const parts = String(hintBase || '').trim().split(/\s+/).filter(Boolean);
+            const maxLen = parts.reduce((acc, p) => Math.max(acc, Array.from(p).length), 0);
+            return Math.max(0, maxLen - 1);
+        }
+
+        function showNextSpellQuestion() {
+            if (spellPhase === 'MAIN' && spellQueue.length === 0) {
+                if (spellRetryQueue.length > 0) {
+                    spellPhase = 'RETRY';
+                    showBanner(`間違えた ${spellRetryQueue.length} 問をリベンジ入力します`, 'error');
+                } else {
+                    finishSpell();
+                    return;
+                }
+            }
+            if (spellPhase === 'RETRY' && spellRetryQueue.length === 0) {
+                finishSpell();
+                return;
+            }
+
+            const nextWord = spellPhase === 'RETRY' ? spellRetryQueue.shift() : spellQueue.shift();
+            const question = buildSpellQuestion(nextWord, { isRetry: spellPhase === 'RETRY' });
+            if (!question) {
+                showNextSpellQuestion();
+                return;
+            }
+
+            spellCurrentWord = nextWord;
+            spellCurrentQuestion = question;
+            spellHintLevel = 0;
+            spellHintUsedCurrent = false;
+            spellTypoRetryUsed = false;
+            spellAwaitingNext = false;
+            question.shownAt = Date.now();
+
+            const isRetryPhase = spellPhase === 'RETRY';
+            const badge = document.getElementById('spell-phase-badge');
+            badge.textContent = isRetryPhase ? `リベンジ残り ${spellRetryQueue.length + 1} 問` : 'スペル挑戦中';
+            badge.classList.toggle('is-retry', isRetryPhase);
+
+            const fill = document.getElementById('spell-progress-bar-fill');
+            fill.classList.toggle('is-retry', isRetryPhase);
+            if (isRetryPhase) {
+                document.getElementById('spell-progress-text').textContent = `復習フェーズ（残り ${spellRetryQueue.length + 1} 問）`;
+                fill.style.width = '100%';
+            } else {
+                const step = Math.min(spellInitialCount, spellMainDoneCount + 1);
+                const pct = spellInitialCount > 0 ? Math.round((spellMainDoneCount / spellInitialCount) * 100) : 0;
+                document.getElementById('spell-progress-text').textContent = `${step} / ${spellInitialCount} 問`;
+                fill.style.width = `${pct}%`;
+            }
+
+            document.getElementById('spell-kind-label').textContent =
+                question.isRetry ? '[再挑戦] 意味 → スペル入力' : '意味 → スペル入力';
+            document.getElementById('spell-prompt-text').textContent = question.prompt;
+            document.getElementById('spell-hint-text').textContent = createSpellHint(question.hintBase, 0);
+            document.getElementById('spell-feedback-text').textContent = '';
+
+            const inputEl = document.getElementById('spell-input');
+            inputEl.value = '';
+            inputEl.readOnly = false;
+            inputEl.className = 'spell-input';
+
+            const submitBtn = document.getElementById('btn-spell-submit');
+            submitBtn.textContent = '判定する';
+            submitBtn.className = 'btn btn-spell';
+
+            document.getElementById('btn-spell-hint').disabled = getMaxHintReveal(question.hintBase) === 0;
+            document.getElementById('btn-spell-giveup').disabled = false;
+
+            setTimeout(() => inputEl.focus(), 50);
+        }
+
+        function revealSpellHint() {
+            if (!spellCurrentQuestion || spellAwaitingNext) return;
+            const maxReveal = getMaxHintReveal(spellCurrentQuestion.hintBase);
+            if (spellHintLevel >= maxReveal) return;
+
+            spellHintLevel += 1;
+            spellHintUsedCurrent = true;
+            document.getElementById('spell-hint-text').textContent =
+                createSpellHint(spellCurrentQuestion.hintBase, spellHintLevel);
+            if (spellHintLevel >= maxReveal) {
+                document.getElementById('btn-spell-hint').disabled = true;
+            }
+            document.getElementById('spell-input').focus();
+        }
+
+        function finalizeSpellAttempt({ isCorrect, reason }) {
+            spellAwaitingNext = true;
+            const isRetry = spellPhase === 'RETRY';
+            const responseMs = Math.max(0, Date.now() - spellCurrentQuestion.shownAt);
+            spellResponseMsList.push(responseMs);
+            spellTotalAttempts += 1;
+            if (isRetry) {
+                spellRetryAttempts += 1;
+            } else {
+                spellMainDoneCount += 1;
+            }
+
+            const patch = applyReviewResult(spellCurrentWord, {
+                isCorrect,
+                mode: 'quest_spell',
+                responseMs,
+                isRetry,
+                nowMs: Date.now()
+            });
+            Object.assign(spellCurrentWord, patch);
+            dirtyWordUpdates.set(spellCurrentWord.id, patch);
+            savePendingUpdates();
+
+            const fb = document.getElementById('spell-feedback-text');
+            const inputEl = document.getElementById('spell-input');
+            inputEl.readOnly = true;
+
+            if (isCorrect) {
+                inputEl.className = 'spell-input is-correct';
+                fb.style.color = '#28a745';
+                if (isRetry) {
+                    spellSessionBp += 5;
+                    if (spellMistakeMap.has(spellCurrentWord.id)) {
+                        spellMistakeMap.get(spellCurrentWord.id).retryCleared = true;
+                    }
+                    fb.textContent = '⭕ リベンジ達成！ (+5 BP)';
+                } else if (spellHintUsedCurrent) {
+                    spellFirstTryCorrect += 1;
+                    spellHintUsedAnyCount += 1;
+                    spellSessionBp += 8;
+                    fb.textContent = '⭕ 正解！ (+8 BP / ヒント使用)';
+                } else {
+                    spellFirstTryCorrect += 1;
+                    spellSessionBp += 15;
+                    fb.textContent = '⭕ 正解！ (+15 BP)';
+                }
+            } else {
+                inputEl.className = 'spell-input is-wrong';
+                fb.style.color = '#dc3545';
+                if (!spellMistakeMap.has(spellCurrentWord.id)) {
+                    spellMistakeMap.set(spellCurrentWord.id, {
+                        word: spellCurrentWord.word,
+                        meaning: spellCurrentWord.meaning,
+                        retryCleared: false
+                    });
+                }
+                spellRetryQueue.push(spellCurrentWord);
+                fb.textContent = reason === 'give_up'
+                    ? `正解は「${spellCurrentQuestion.answer}」（あとで再挑戦）`
+                    : `❌ 不正解：正解は「${spellCurrentQuestion.answer}」（あとで再挑戦）`;
+            }
+
+            document.getElementById('spell-hint-text').textContent = `正解: ${spellCurrentQuestion.answer}`;
+            document.getElementById('btn-spell-hint').disabled = true;
+            document.getElementById('btn-spell-giveup').disabled = true;
+
+            const submitBtn = document.getElementById('btn-spell-submit');
+            submitBtn.textContent = '確認して次へ ➔';
+            submitBtn.className = 'btn btn-primary';
+
+            if (questListeningEnabled) {
+                speakText(spellCurrentQuestion.audioText);
+            }
+        }
+
+        function submitSpellAnswer() {
+            if (!spellCurrentQuestion || !spellCurrentWord) return;
+            if (spellAwaitingNext) {
+                showNextSpellQuestion();
+                return;
+            }
+
+            const inputEl = document.getElementById('spell-input');
+            const ev = evaluateSpellAnswer(inputEl.value, spellCurrentQuestion.acceptedAnswers);
+            const fb = document.getElementById('spell-feedback-text');
+
+            if (ev.result === 'empty') {
+                fb.style.color = '#856404';
+                fb.textContent = 'スペルを入力してから判定してください';
+                inputEl.focus();
+                return;
+            }
+
+            if (ev.result === 'close' && !spellTypoRetryUsed) {
+                spellTypoRetryUsed = true;
+                fb.style.color = '#856404';
+                fb.textContent = ev.reason === 'diacritic'
+                    ? '⚠️ おしい！アクセント記号を確認してもう一度入力（残り1回）'
+                    : '⚠️ おしい！1文字違いです。見直してもう一度入力（残り1回）';
+                inputEl.focus();
+                return;
+            }
+
+            finalizeSpellAttempt({ isCorrect: ev.isCorrect, reason: ev.reason });
+        }
+
+        function giveUpSpellQuestion() {
+            if (!spellCurrentQuestion || !spellCurrentWord || spellAwaitingNext) return;
+            finalizeSpellAttempt({ isCorrect: false, reason: 'give_up' });
+        }
+
+        async function finishSpell() {
+            stopSpeech();
+            spellPhase = 'FINISHED';
+            spellCurrentQuestion = null;
+            spellCurrentWord = null;
+
+            const isPerfect = spellInitialCount > 0 && spellFirstTryCorrect === spellInitialCount && spellHintUsedAnyCount === 0;
+            const bonusBp = isPerfect ? 20 : 0;
+            const bpEarned = spellSessionBp + bonusBp;
+            const accuracy = spellInitialCount > 0 ? Math.round((spellFirstTryCorrect / spellInitialCount) * 100) : 0;
+            const avgResponseMs = spellResponseMsList.length > 0
+                ? Math.round(spellResponseMsList.reduce((a, b) => a + b, 0) / spellResponseMsList.length)
+                : 0;
+            const mistakes = Array.from(spellMistakeMap.values());
+
+            document.getElementById('spell-progress-bar-fill').style.width = '100%';
+            document.getElementById('spell-progress-bar-fill').classList.remove('is-retry');
+            document.getElementById('spell-phase-badge').textContent = 'クリア';
+            document.getElementById('spell-phase-badge').classList.remove('is-retry');
+            document.getElementById('spell-playing-panel').style.display = 'none';
+            document.getElementById('spell-result-panel').style.display = 'block';
+
+            const badgeEl = document.getElementById('spell-result-badge');
+            badgeEl.textContent = isPerfect ? 'PERFECT SPELL!' : 'SPELL CLEAR!';
+            badgeEl.classList.toggle('is-perfect', isPerfect);
+            document.getElementById('spell-result-score').textContent = `${spellFirstTryCorrect} / ${spellInitialCount} 問`;
+
+            const statsEl = document.getElementById('spell-result-stats');
+            statsEl.innerHTML = '';
+            const tiles = [
+                ['1発正答率', `${accuracy}%`],
+                ['ヒント使用', `${spellHintUsedAnyCount} 問`],
+                ['リベンジ回数', `${spellRetryAttempts} 回`],
+                ['平均解答時間', `${(avgResponseMs / 1000).toFixed(2)} 秒`],
+                ['獲得BP', isPerfect ? `+${bpEarned} (完璧+${bonusBp})` : `+${bpEarned}`]
+            ];
+            tiles.forEach(([label, value]) => {
+                const div = document.createElement('div');
+                div.className = 'rush-stat-tile';
+                div.appendChild(document.createTextNode(label));
+                const strong = document.createElement('strong');
+                strong.textContent = value;
+                div.appendChild(strong);
+                statsEl.appendChild(div);
+            });
+
+            const mistakesWrap = document.getElementById('spell-result-mistakes-wrap');
+            const mistakesList = document.getElementById('spell-result-mistakes');
+            mistakesList.innerHTML = '';
+            if (mistakes.length > 0) {
+                mistakesWrap.style.display = 'block';
+                mistakes.forEach(item => {
+                    const row = document.createElement('div');
+                    row.className = 'rush-mistake-item';
+                    const wEl = document.createElement('strong');
+                    wEl.textContent = item.word;
+                    row.appendChild(wEl);
+                    row.appendChild(document.createTextNode(` ： ${item.meaning}`));
+                    if (item.retryCleared) {
+                        const tag = document.createElement('span');
+                        tag.className = 'quest-mistake-tag';
+                        tag.textContent = '復習済';
+                        row.appendChild(tag);
+                    }
+                    mistakesList.appendChild(row);
+                });
+            } else {
+                mistakesWrap.style.display = 'none';
+            }
+
+            await flushDirtyWords();
+            await saveUserStatsAfterSpell({ bpEarned });
+            updateSpellLaunchUI();
+            renderFolders();
+        }
+
+        function startFolderSpell(categoryKey) {
+            if (!currentUser) {
+                showBanner("ログインが必要です", "error");
+                return;
+            }
+            const targetKey = categoryKey || activeCategoryKey;
+            if (!targetKey) {
+                showBanner("フォルダを選択してください", "error");
+                return;
+            }
+            const folderWords = wordsData.filter(w => w.category === targetKey);
+            if (!canBuildSpell(folderWords)) {
+                showBanner("このフォルダに有効な単語が1語以上必要です", "error");
+                return;
+            }
+
+            resetSpellState();
+            currentSpellCategoryKey = targetKey;
+            activeCategoryKey = targetKey;
+            closeModals();
+            showView('spell-view');
+
+            document.getElementById('spell-folder-name').textContent = getCatName(targetKey);
+            document.getElementById('spell-playing-panel').style.display = 'block';
+            document.getElementById('spell-result-panel').style.display = 'none';
+
+            // 同優先度内はランダム化し、苦手・忘れかけを優先して最大8問を選出
+            const picked = sortByPriority(shuffleArray(folderWords)).slice(0, SPELL_DEFAULT_SIZE);
+            spellQueue = picked;
+            spellInitialCount = picked.length;
+            spellPhase = 'MAIN';
+            showNextSpellQuestion();
+        }
+
+        function startFolderSpellFromEdit() {
+            startFolderSpell(activeEditCategory);
+        }
+
+        async function abortSpell() {
+            resetSpellState();
+            await flushDirtyWords();
+            showView('main-view');
+            setQuizMode('category', currentSpellCategoryKey || activeCategoryKey);
+            renderFolders();
+        }
+
+        function retrySpell() {
+            if (currentSpellCategoryKey) {
+                startFolderSpell(currentSpellCategoryKey);
+            }
+        }
+
+        function exitSpell() {
+            resetSpellState();
+            showView('main-view');
+            setQuizMode('category', currentSpellCategoryKey || activeCategoryKey);
+            renderFolders();
+        }
+
+        function speakSpellPrompt() {
+            if (!spellCurrentQuestion || !spellCurrentQuestion.audioText) return;
+            speakText(spellCurrentQuestion.audioText);
+        }
+
         const langSelect = document.getElementById('lang-select');
         if (langSelect) {
             Object.keys(LANGUAGES).forEach(key => {
@@ -1294,8 +1899,10 @@
         stopSpeech();
         rushLoop.abort();
         questLoop.abort();
+        resetSpellState();
         currentUser = null;
         userStats = null;
+        updateUserStatsHUD();
         showView('login-view'); // ログインしていない場合はログイン画面を表示
         wordsData = [];
         quizWords = [];
@@ -1322,12 +1929,15 @@
                 stopSpeech();
                 rushLoop.abort();
                 questLoop.abort();
+                resetSpellState();
                 await flushDirtyWords();
                 await signOut(auth);
                 activeCategoryKey = null;
                 currentRushCategoryKey = null;
                 currentQuestCategoryKey = null;
+                currentSpellCategoryKey = null;
                 userStats = null;
+                updateUserStatsHUD();
                 dirtyWordUpdates.clear();
                 showBanner("ログアウト完了しました", "success");
             } catch (e) {
@@ -1494,6 +2104,7 @@ async function resetCurrentCategory() {
 
             updateModalRushButton();
             updateModalQuestButton();
+            updateModalSpellButton();
             renderWordList();
         }
 
@@ -1581,6 +2192,7 @@ async function resetCurrentCategory() {
             if (document.getElementById('modal-cat-edit').style.display === 'flex') {
                 updateModalRushButton();
                 updateModalQuestButton();
+                updateModalSpellButton();
                 renderWordList(); 
             }
         }
@@ -2041,6 +2653,7 @@ window.speakCard = speakCard;
             stopSpeech();
             rushLoop.abort();
             questLoop.abort();
+            resetSpellState();
             await flushDirtyWords();
             localStorage.setItem('selected_lang', langKey);
             window.location.reload();
@@ -2108,6 +2721,15 @@ window.speakCard = speakCard;
        window.retryQuest = retryQuest;
        window.exitQuest = exitQuest;
        window.speakQuestPrompt = speakQuestPrompt;
+       window.startFolderSpell = startFolderSpell;
+       window.startFolderSpellFromEdit = startFolderSpellFromEdit;
+       window.submitSpellAnswer = submitSpellAnswer;
+       window.revealSpellHint = revealSpellHint;
+       window.giveUpSpellQuestion = giveUpSpellQuestion;
+       window.speakSpellPrompt = speakSpellPrompt;
+       window.abortSpell = abortSpell;
+       window.retrySpell = retrySpell;
+       window.exitSpell = exitSpell;
         
         // ▼ カテゴリ学習用パラメータとヘルパー関数（フォルダ内5分類フィルタ）
         let activeCategoryKey = null;           // 選択中のカテゴリキー
@@ -2193,6 +2815,7 @@ window.speakCard = speakCard;
 
             updateRushLaunchUI();
             updateQuestLaunchUI();
+            updateSpellLaunchUI();
             updateChart();
             renderCard();
         }

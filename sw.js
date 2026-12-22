@@ -1,10 +1,11 @@
 // sw.js
 // キャッシュネームのバージョンを v3 に上げることで、変更を強制適用します
-const CACHE_NAME = 'english-pro-cache-v3'; 
+const CACHE_NAME = 'english-pro-cache-v4'; 
 const urlsToCache = [
     './',
     './index.html',
-    './languages.js', // 💡 ここを追加！これがないとオフラインや再起動時にエラーになります
+    './languages.js',
+    './memoryEngine.js',
     './manifest.json',
     './icon.png',
     'https://cdn.jsdelivr.net/npm/chart.js' 

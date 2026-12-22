@@ -165,3 +165,128 @@ export function buildQuestQuestion(
         isRetry
     });
 }
+// Phase 4: スペル入力用ヘルパー
+export function canBuildSpell(targetPool) {
+    if (!Array.isArray(targetPool) || targetPool.length === 0) return false;
+    return targetPool.some(w => String(w.word ?? '').trim() && String(w.meaning ?? '').trim());
+}
+
+export function normalizeSpellInput(str) {
+    return String(str ?? '')
+        .normalize('NFC')
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/[\s\u3000]+/g, ' ')
+        .trim()
+        .replace(/[.!?。！？]+$/g, '')
+        .toLowerCase();
+}
+
+export function stripDiacritics(str) {
+    return normalizeSpellInput(str)
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .normalize('NFC');
+}
+
+export function getAcceptedSpellAnswers(wordText) {
+    const full = String(wordText ?? '').trim();
+    if (!full) return [];
+    const answers = [full];
+    // 末尾の括弧補足（例: "苹果 (píngguǒ)" の "(píngguǒ)"）を除いた本体も正解として許容
+    const stripped = full.replace(/\s*[（(][^）)]*[）)]\s*$/, '').trim();
+    if (stripped && stripped !== full) {
+        answers.push(stripped);
+    }
+    return answers;
+}
+
+function levenshteinDistance(a, b) {
+    const m = a.length;
+    const n = b.length;
+    if (m === 0) return n;
+    if (n === 0) return m;
+    const prev = new Array(n + 1);
+    const curr = new Array(n + 1);
+    for (let j = 0; j <= n; j++) prev[j] = j;
+    for (let i = 1; i <= m; i++) {
+        curr[0] = i;
+        for (let j = 1; j <= n; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+        }
+        for (let j = 0; j <= n; j++) prev[j] = curr[j];
+    }
+    return prev[n];
+}
+
+export function evaluateSpellAnswer(userInput, acceptedAnswers = []) {
+    const normInput = normalizeSpellInput(userInput);
+    const primary = acceptedAnswers[0] || '';
+    if (!normInput) {
+        return { result: 'empty', isCorrect: false, reason: 'empty', distance: Infinity, matchedAnswer: primary };
+    }
+
+    for (const ans of acceptedAnswers) {
+        if (normInput === normalizeSpellInput(ans)) {
+            return { result: 'correct', isCorrect: true, reason: 'exact', distance: 0, matchedAnswer: ans };
+        }
+    }
+
+    const plainInput = stripDiacritics(normInput);
+    for (const ans of acceptedAnswers) {
+        if (plainInput === stripDiacritics(ans)) {
+            return { result: 'close', isCorrect: false, reason: 'diacritic', distance: 0, matchedAnswer: ans };
+        }
+    }
+
+    let bestDist = Infinity;
+    let bestAns = primary;
+    for (const ans of acceptedAnswers) {
+        const normAns = normalizeSpellInput(ans);
+        const d = levenshteinDistance(normInput, normAns);
+        if (d < bestDist) {
+            bestDist = d;
+            bestAns = ans;
+        }
+    }
+
+    const targetLen = Array.from(normalizeSpellInput(bestAns)).length;
+    if (bestDist === 1 && targetLen >= 4) {
+        return { result: 'close', isCorrect: false, reason: 'typo', distance: 1, matchedAnswer: bestAns };
+    }
+    return { result: 'wrong', isCorrect: false, reason: 'mismatch', distance: bestDist, matchedAnswer: bestAns };
+}
+
+export function createSpellHint(answer, revealLevel = 0) {
+    const parts = String(answer ?? '').trim().split(/\s+/).filter(Boolean);
+    return parts.map(part => {
+        const chars = Array.from(part);
+        let revealed = 0;
+        return chars.map(ch => {
+            if (/[-'’.,!?/]/.test(ch)) return ch;
+            const show = revealed < revealLevel;
+            revealed += 1;
+            return show ? ch : '_';
+        }).join(' ');
+    }).join('   ');
+}
+
+export function buildSpellQuestion(word, { isRetry = false } = {}) {
+    const answer = String(word?.word ?? '').trim();
+    const prompt = String(word?.meaning ?? '').trim();
+    if (!answer || !prompt) return null;
+
+    const acceptedAnswers = getAcceptedSpellAnswers(answer);
+    const hintBase = acceptedAnswers.length > 1 ? acceptedAnswers[1] : answer;
+    return {
+        wordId: word.id,
+        kind: 'spell_input',
+        prompt,
+        answer,
+        hintBase,
+        acceptedAnswers,
+        audioText: answer,
+        isRetry,
+        shownAt: 0
+    };
+}

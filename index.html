@@ -66,6 +66,35 @@
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: flex-start; overflow-y: auto; box-sizing: border-box; }
         .modal-content { background: #f0f2f5; width: 100%; max-width: 400px; min-height: 100%; position: relative; padding: 20px 15px; box-sizing: border-box; display: flex; flex-direction: column; }
         .close-btn { position: absolute; top: 15px; right: 15px; background: #6c757d; color: white; border: none; border-radius: 50%; width: 32px; height: 32px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; line-height: 1; }
+
+        /* Phase 2: 50秒ラッシュ用スタイル */
+        .rush-launch-bar { display: none; width: 100%; background: #fff8e1; border: 1px solid #ffe082; border-radius: 10px; padding: 8px; margin-bottom: 8px; box-sizing: border-box; flex-direction: column; gap: 6px; }
+        .rush-launch-row { display: flex; gap: 6px; align-items: center; }
+        .rush-dir-select { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #ccc; background: white; font-size: 0.85rem; }
+        .btn-rush { background-color: #ff9800; color: white; }
+        .btn-rush:disabled { background-color: #ccc; cursor: not-allowed; }
+        .rush-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+        .rush-timer-track { width: 100%; height: 10px; background: #dee2e6; border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
+        .rush-timer-fill { height: 100%; width: 100%; background: #28a745; transition: width 0.1s linear, background-color 0.2s; }
+        .rush-stats-bar { display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: bold; color: #333; margin-bottom: 10px; }
+        .rush-prompt-card { background: white; border-radius: 15px; padding: 22px 16px; min-height: 120px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.08); margin-bottom: 10px; word-break: break-word; position: relative; }
+        .rush-prompt-text { font-size: 1.7rem; font-weight: bold; color: #222; line-height: 1.25; }
+        .rush-kind-badge { position: absolute; top: 8px; left: 12px; font-size: 0.7rem; color: #666; background: #f0f2f5; padding: 2px 8px; border-radius: 10px; }
+        .rush-feedback-line { min-height: 22px; text-align: center; font-size: 0.9rem; font-weight: bold; margin-bottom: 8px; }
+        .rush-choices { display: flex; flex-direction: column; gap: 10px; }
+        .rush-choice-btn { width: 100%; min-height: 58px; padding: 10px 14px; border: 2px solid #dee2e6; border-radius: 12px; background: white; color: #222; font-size: 1rem; font-weight: bold; text-align: center; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; box-shadow: 0 2px 4px rgba(0,0,0,0.04); transition: transform 0.08s, background-color 0.12s, border-color 0.12s; }
+        .rush-choice-btn:active:not(:disabled) { transform: scale(0.98); }
+        .rush-choice-btn:disabled { cursor: default; opacity: 0.95; }
+        .rush-choice-btn.is-correct { background-color: #d4edda; border-color: #28a745; color: #155724; }
+        .rush-choice-btn.is-wrong { background-color: #f8d7da; border-color: #dc3545; color: #721c24; }
+        .rush-result-card { background: white; border-radius: 15px; padding: 22px 18px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); text-align: center; }
+        .rush-stars { font-size: 2.3rem; letter-spacing: 6px; margin-bottom: 6px; }
+        .rush-result-score { font-size: 2.2rem; font-weight: bold; color: #ff9800; line-height: 1.1; }
+        .rush-result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; text-align: left; }
+        .rush-stat-tile { background: #f8f9fa; border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; color: #555; }
+        .rush-stat-tile strong { display: block; font-size: 1.05rem; color: #222; margin-top: 2px; }
+        .rush-mistake-list { text-align: left; max-height: 180px; overflow-y: auto; border-top: 1px solid #eee; margin-top: 10px; padding-top: 8px; }
+        .rush-mistake-item { padding: 6px 0; border-bottom: 1px solid #f1f3f5; font-size: 0.85rem; }
     </style>
 </head>
 <body>
@@ -110,6 +139,19 @@
         </div>
         <!-- ▲ ここまで -->
 
+        <!-- ▼ Phase 2: 選択フォルダ内 50秒ラッシュ起動バー -->
+        <div id="folder-rush-launch-bar" class="rush-launch-bar">
+            <div class="rush-launch-row">
+                <select id="rush-direction-select" class="rush-dir-select" onchange="setRushDirection(this.value)">
+                    <option value="word_to_meaning">単語 → 意味</option>
+                    <option value="meaning_to_word">意味 → 単語</option>
+                    <option value="mix">ミックス</option>
+                </select>
+                <button class="btn btn-rush" id="btn-start-folder-rush" style="margin:0; padding: 8px 12px; font-size: 0.85rem; white-space: nowrap;" onclick="startFolderRush(activeCategoryKey)">⚡ 50秒ラッシュ</button>
+            </div>
+            <div id="rush-launch-best" style="font-size: 0.75rem; color: #7a5c00; text-align: right;"></div>
+        </div>
+
         <div class="controls" id="current-card-edit-controls" style="margin-bottom: 10px; gap: 5px;">
             <button class="btn btn-secondary" style="flex:1; font-size: 0.8rem; padding: 8px 5px; background-color: #888;" onclick="editCurrentCard()">✏️ 現在のカードを編集</button>
             <button class="btn btn-danger" style="flex:1; font-size: 0.8rem; padding: 8px 5px; background-color: #d9534f;" onclick="deleteCurrentCard()">🗑️ 現在のカードを削除</button>
@@ -148,6 +190,52 @@
 
     </section>
 
+    <!-- ▼ Phase 2: 50秒ラッシュ専用ビュー -->
+    <section id="rush-view" class="view-section">
+        <div class="rush-header">
+            <button class="btn btn-secondary" style="margin:0; padding: 6px 12px; font-size: 0.8rem;" onclick="abortRush()">← 中断して戻る</button>
+            <div id="rush-folder-name" style="font-weight: bold; font-size: 0.9rem; color: #444; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></div>
+            <div id="rush-timer-text" style="font-weight: bold; font-size: 1.15rem; color: #222; min-width: 48px; text-align: right;">50.0</div>
+        </div>
+
+        <div class="rush-timer-track">
+            <div id="rush-timer-bar-fill" class="rush-timer-fill"></div>
+        </div>
+
+        <div class="rush-stats-bar">
+            <span>スコア: <span id="rush-score">0</span></span>
+            <span>コンボ: <span id="rush-combo">0</span></span>
+            <span style="color:#888; font-size: 0.8rem;">自己ベスト: <span id="rush-best">0</span></span>
+        </div>
+
+        <div id="rush-playing-panel">
+            <div class="rush-prompt-card">
+                <span id="rush-kind-label" class="rush-kind-badge"></span>
+                <div id="rush-prompt-text" class="rush-prompt-text"></div>
+                <button class="btn btn-secondary" onclick="speakRushPrompt()" style="padding: 4px 12px; font-size: 0.8rem; border-radius: 20px; margin: 12px 0 0 0;">🔊 音声</button>
+            </div>
+            <div id="rush-feedback-text" class="rush-feedback-line"></div>
+            <div id="rush-choices" class="rush-choices"></div>
+        </div>
+
+        <div id="rush-result-panel" style="display: none;">
+            <div class="rush-result-card">
+                <div id="rush-result-stars" class="rush-stars">☆☆☆</div>
+                <div id="rush-result-score">0</div>
+                <div id="rush-result-new-record" style="display:none; font-size: 0.8rem; font-weight: bold; color: #e65100; margin-top: 4px;">NEW RECORD!</div>
+                <div id="rush-result-stats" class="rush-result-grid"></div>
+                <div id="rush-result-mistakes-wrap" style="display:none; text-align: left;">
+                    <div style="font-size: 0.85rem; font-weight: bold; color: #dc3545; margin-top: 8px;">今回間違えた単語</div>
+                    <div id="rush-result-mistakes" class="rush-mistake-list"></div>
+                </div>
+                <div style="display: flex; gap: 8px; margin-top: 16px;">
+                    <button class="btn btn-rush" style="flex:1; margin:0; padding: 12px;" onclick="retryRush()">もう一度</button>
+                    <button class="btn btn-secondary" style="flex:1; margin:0; padding: 12px;" onclick="exitRush()">フォルダへ戻る</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <div id="modal-cat-move" class="modal-overlay">
         <div class="modal-content" style="min-height: auto; border-radius: 15px;">
              <button class="btn btn-secondary" style="position: absolute; top: 15px; right: 15px; padding: 6px 14px; margin: 0; font-size: 0.85rem; border-radius: 8px;" onclick="closeModals()">戻る</button>            
@@ -176,6 +264,7 @@
                 <button class="btn btn-success" style="margin:0; padding: 10px 12px;" onclick="saveCategoryName()">保存</button>
                 <button class="btn btn-danger" style="margin:0; padding: 10px 12px;" onclick="resetCurrentCategory()">リセット</button>
             </div>
+            <button id="btn-modal-folder-rush" class="btn btn-rush" style="width:100%; margin: 0 0 12px 0; padding: 11px;" onclick="startFolderRush(activeEditCategory)">⚡ このフォルダで50秒ラッシュを開始</button>
 
             <div class="form-group" style="margin-top: 0;">
                 <h3 id="form-mode-title" style="margin: 0 0 5px 0; font-size: 1.1rem; color:#444;">新しい学習項目を追加</h3>
@@ -220,7 +309,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, doc, updateDoc, deleteDoc, getDoc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, doc, updateDoc, deleteDoc, getDoc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-lite.js";
         import { LANGUAGES } from "./languages.js";
         import {
             BUCKET_META,
@@ -234,6 +323,12 @@
             sortByPriority,
             toMillis
         } from "./memoryEngine.js";
+        import { canBuildChoices } from "./questionBuilder.js";
+        import {
+            RushGameLoop,
+            getLogicalDateString,
+            computeNextStreak
+        } from "./gameLoop.js";
 
         // ==========================================
         // Firebase設定
@@ -374,7 +469,342 @@
             } finally {
                 isFlushing = false;
             }
-        } 
+        }
+
+        // Phase 2: userStats・50秒ラッシュ状態とヘルパー
+        let userStats = null;
+        let rushDirection = localStorage.getItem('rush_direction') || 'word_to_meaning';
+        let currentRushCategoryKey = null;
+        let currentRushQuestion = null;
+
+        function getUserStatsStorageKey() {
+            return currentUser ? `user_stats_${currentUser.uid}` : null;
+        }
+
+        function createDefaultUserStats() {
+            return {
+                totalBp: 0,
+                streakDays: 0,
+                lastStudyDate: null,
+                byLang: {}
+            };
+        }
+
+        function getLangStats(langKey = currentLang) {
+            const existing = userStats?.byLang?.[langKey] || {};
+            return {
+                rushHighScore: Number(existing.rushHighScore) || 0,
+                rushBestCombo: Number(existing.rushBestCombo) || 0,
+                questClears: Number(existing.questClears) || 0,
+                totalSessions: Number(existing.totalSessions) || 0,
+                bestByCategory: { ...(existing.bestByCategory || {}) }
+            };
+        }
+
+        async function loadUserStats() {
+            if (!currentUser) return;
+            userStats = createDefaultUserStats();
+            const lsKey = getUserStatsStorageKey();
+            const cached = lsKey ? localStorage.getItem(lsKey) : null;
+            if (cached) {
+                try {
+                    userStats = { ...createDefaultUserStats(), ...JSON.parse(cached) };
+                } catch (e) {
+                    console.warn("userStatsキャッシュの読み込みに失敗:", e);
+                }
+            }
+            try {
+                const snap = await getDoc(doc(db, "userStats", currentUser.uid));
+                if (snap.exists()) {
+                    const data = snap.data();
+                    userStats = {
+                        totalBp: Number(data.totalBp) || 0,
+                        streakDays: Number(data.streakDays) || 0,
+                        lastStudyDate: data.lastStudyDate || null,
+                        byLang: data.byLang || {}
+                    };
+                    if (lsKey) localStorage.setItem(lsKey, JSON.stringify(userStats));
+                }
+            } catch (e) {
+                console.warn("userStatsの読み込みエラー（ローカル値を使用）:", e);
+            }
+            updateRushLaunchUI();
+        }
+
+        async function saveUserStatsAfterRush(categoryKey, summary) {
+            if (!currentUser) return { isNewFolderBest: false };
+            if (!userStats) userStats = createDefaultUserStats();
+
+            const prevLang = getLangStats(currentLang);
+            const prevFolderBest = Number(prevLang.bestByCategory[categoryKey]) || 0;
+            const isNewFolderBest = summary.score > prevFolderBest;
+
+            const nextFolderBest = Math.max(prevFolderBest, summary.score);
+            const nextLang = {
+                rushHighScore: Math.max(prevLang.rushHighScore, summary.score),
+                rushBestCombo: Math.max(prevLang.rushBestCombo, summary.maxCombo),
+                questClears: prevLang.questClears,
+                totalSessions: prevLang.totalSessions + 1,
+                bestByCategory: {
+                    ...prevLang.bestByCategory,
+                    [categoryKey]: nextFolderBest
+                }
+            };
+
+            const logicalDate = getLogicalDateString();
+            const nextStats = {
+                totalBp: (Number(userStats.totalBp) || 0) + summary.bpEarned,
+                streakDays: computeNextStreak(userStats, logicalDate),
+                lastStudyDate: logicalDate,
+                byLang: {
+                    ...(userStats.byLang || {}),
+                    [currentLang]: nextLang
+                }
+            };
+            userStats = nextStats;
+
+            const lsKey = getUserStatsStorageKey();
+            if (lsKey) localStorage.setItem(lsKey, JSON.stringify(nextStats));
+
+            try {
+                await setDoc(doc(db, "userStats", currentUser.uid), {
+                    totalBp: nextStats.totalBp,
+                    streakDays: nextStats.streakDays,
+                    lastStudyDate: nextStats.lastStudyDate,
+                    byLang: {
+                        [currentLang]: nextLang
+                    },
+                    updatedAt: new Date()
+                }, { merge: true });
+            } catch (e) {
+                console.warn("userStatsのクラウド保存に失敗（ローカル保存済み）:", e);
+            }
+
+            return { isNewFolderBest };
+        }
+
+        function setRushDirection(dir) {
+            rushDirection = dir;
+            localStorage.setItem('rush_direction', dir);
+            updateRushLaunchUI();
+        }
+
+        function updateRushLaunchUI() {
+            const dirSelect = document.getElementById('rush-direction-select');
+            if (dirSelect) dirSelect.value = rushDirection;
+
+            const btn = document.getElementById('btn-start-folder-rush');
+            const bestEl = document.getElementById('rush-launch-best');
+            if (!btn || !bestEl || !activeCategoryKey) return;
+
+            const folderWords = wordsData.filter(w => w.category === activeCategoryKey);
+            const playable = canBuildChoices(folderWords, wordsData, rushDirection);
+            btn.disabled = !playable;
+
+            const folderBest = Number(getLangStats(currentLang).bestByCategory[activeCategoryKey]) || 0;
+            if (!playable) {
+                bestEl.textContent = "※3択を作るには同言語で重複しない項目が3語以上必要です";
+            } else {
+                bestEl.textContent = folderBest > 0 ? `このフォルダの自己ベスト: ${folderBest} 点` : "自己ベスト: 未記録";
+            }
+        }
+
+        function updateModalRushButton() {
+            const modalBtn = document.getElementById('btn-modal-folder-rush');
+            if (!modalBtn) return;
+            const folderWords = wordsData.filter(w => w.category === activeEditCategory);
+            const playable = canBuildChoices(folderWords, wordsData, rushDirection);
+            modalBtn.disabled = !playable;
+            modalBtn.textContent = playable
+                ? "⚡ このフォルダで50秒ラッシュを開始"
+                : "※3択には同言語で3語以上の登録が必要です";
+        }
+
+        const rushLoop = new RushGameLoop({
+            onTick: ({ remainingMs, durationMs }) => {
+                const sec = (remainingMs / 1000).toFixed(1);
+                const pct = Math.max(0, Math.min(100, (remainingMs / durationMs) * 100));
+                document.getElementById('rush-timer-text').textContent = sec;
+                const fill = document.getElementById('rush-timer-bar-fill');
+                fill.style.width = `${pct}%`;
+                fill.style.backgroundColor = remainingMs <= 10000 ? '#dc3545' : remainingMs <= 20000 ? '#ffc107' : '#28a745';
+            },
+            onQuestion: ({ question, score, combo }) => {
+                currentRushQuestion = question;
+                document.getElementById('rush-score').textContent = score;
+                document.getElementById('rush-combo').textContent = combo;
+                document.getElementById('rush-kind-label').textContent =
+                    question.kind === 'choice_word_meaning' ? '単語 → 意味' : '意味 → 単語';
+                document.getElementById('rush-prompt-text').textContent = question.prompt;
+                document.getElementById('rush-feedback-text').textContent = '';
+
+                const choicesEl = document.getElementById('rush-choices');
+                choicesEl.innerHTML = '';
+                question.choices.forEach((choiceText, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'rush-choice-btn';
+                    btn.dataset.choiceIndex = String(idx);
+                    btn.textContent = choiceText;
+                    btn.onclick = () => rushLoop.answer(idx);
+                    choicesEl.appendChild(btn);
+                });
+            },
+            onAnswerProcessed: ({ word, isCorrect, responseMs, isRetry }) => {
+                const patch = applyReviewResult(word, {
+                    isCorrect,
+                    mode: 'rush_3choice',
+                    responseMs,
+                    isRetry,
+                    nowMs: Date.now()
+                });
+                Object.assign(word, patch);
+                dirtyWordUpdates.set(word.id, patch);
+                savePendingUpdates();
+            },
+            onFeedback: ({ choiceIndex, isCorrect, correctAnswer, pointsEarned, combo, score }) => {
+                document.getElementById('rush-score').textContent = score;
+                document.getElementById('rush-combo').textContent = combo;
+                const fb = document.getElementById('rush-feedback-text');
+                if (isCorrect) {
+                    fb.style.color = '#28a745';
+                    fb.textContent = `⭕ +${pointsEarned}点${combo >= 2 ? ` (${combo}コンボ!)` : ''}`;
+                } else {
+                    fb.style.color = '#dc3545';
+                    fb.textContent = `❌ 不正解（コンボリセット）`;
+                }
+                document.querySelectorAll('#rush-choices .rush-choice-btn').forEach(btn => {
+                    btn.disabled = true;
+                    const idx = Number(btn.dataset.choiceIndex);
+                    if (btn.textContent === correctAnswer) {
+                        btn.classList.add('is-correct');
+                    } else if (!isCorrect && idx === choiceIndex) {
+                        btn.classList.add('is-wrong');
+                    }
+                });
+            },
+            onFinish: async (summary) => {
+                currentRushQuestion = null;
+                document.getElementById('rush-playing-panel').style.display = 'none';
+                document.getElementById('rush-result-panel').style.display = 'block';
+
+                const starText = '★'.repeat(summary.stars) + '☆'.repeat(3 - summary.stars);
+                document.getElementById('rush-result-stars').textContent = starText;
+                document.getElementById('rush-result-stars').style.color = summary.stars > 0 ? '#ffc107' : '#ccc';
+                document.getElementById('rush-result-score').textContent = `${summary.score} 点`;
+
+                const statsEl = document.getElementById('rush-result-stats');
+                statsEl.innerHTML = '';
+                const tiles = [
+                    ['正解 / 出題', `${summary.correctCount} / ${summary.answeredCount}`],
+                    ['正答率', `${summary.accuracy}%`],
+                    ['最大コンボ', `${summary.maxCombo}`],
+                    ['平均解答時間', `${(summary.avgResponseMs / 1000).toFixed(2)} 秒`],
+                    ['獲得BP', `+${summary.bpEarned}`]
+                ];
+                tiles.forEach(([label, value]) => {
+                    const div = document.createElement('div');
+                    div.className = 'rush-stat-tile';
+                    const title = document.createTextNode(label);
+                    const strong = document.createElement('strong');
+                    strong.textContent = value;
+                    div.appendChild(title);
+                    div.appendChild(strong);
+                    statsEl.appendChild(div);
+                });
+
+                const mistakesWrap = document.getElementById('rush-result-mistakes-wrap');
+                const mistakesList = document.getElementById('rush-result-mistakes');
+                mistakesList.innerHTML = '';
+                if (summary.mistakes.length > 0) {
+                    mistakesWrap.style.display = 'block';
+                    summary.mistakes.forEach(item => {
+                        const row = document.createElement('div');
+                        row.className = 'rush-mistake-item';
+                        const wEl = document.createElement('strong');
+                        wEl.textContent = item.word;
+                        const sep = document.createTextNode(` ： ${item.meaning}`);
+                        row.appendChild(wEl);
+                        row.appendChild(sep);
+                        mistakesList.appendChild(row);
+                    });
+                } else {
+                    mistakesWrap.style.display = 'none';
+                }
+
+                await flushDirtyWords();
+                const { isNewFolderBest } = await saveUserStatsAfterRush(currentRushCategoryKey, summary);
+                document.getElementById('rush-result-new-record').style.display =
+                    isNewFolderBest && summary.score > 0 ? 'block' : 'none';
+                renderFolders();
+            }
+        });
+
+        function startFolderRush(categoryKey) {
+            if (!currentUser) {
+                showBanner("ログインが必要です", "error");
+                return;
+            }
+            const targetKey = categoryKey || activeCategoryKey;
+            if (!targetKey) {
+                showBanner("フォルダを選択してください", "error");
+                return;
+            }
+            const folderWords = wordsData.filter(w => w.category === targetKey);
+            if (folderWords.length === 0) {
+                showBanner("このフォルダに単語がありません", "error");
+                return;
+            }
+            if (!canBuildChoices(folderWords, wordsData, rushDirection)) {
+                showBanner("3択を作成するには同言語で重複しない項目が3語以上必要です", "error");
+                return;
+            }
+
+            currentRushCategoryKey = targetKey;
+            activeCategoryKey = targetKey;
+            closeModals();
+            showView('rush-view');
+
+            document.getElementById('rush-folder-name').textContent = getCatName(targetKey);
+            const folderBest = Number(getLangStats(currentLang).bestByCategory[targetKey]) || 0;
+            document.getElementById('rush-best').textContent = folderBest;
+            document.getElementById('rush-playing-panel').style.display = 'block';
+            document.getElementById('rush-result-panel').style.display = 'none';
+            document.getElementById('rush-result-new-record').style.display = 'none';
+
+            rushLoop.start({
+                targetPool: folderWords,
+                fallbackPool: wordsData,
+                direction: rushDirection
+            });
+        }
+
+        async function abortRush() {
+            rushLoop.abort();
+            currentRushQuestion = null;
+            await flushDirtyWords();
+            showView('main-view');
+            setQuizMode('category', currentRushCategoryKey || activeCategoryKey);
+            renderFolders();
+        }
+
+        function retryRush() {
+            if (currentRushCategoryKey) {
+                startFolderRush(currentRushCategoryKey);
+            }
+        }
+
+        function exitRush() {
+            rushLoop.abort();
+            currentRushQuestion = null;
+            showView('main-view');
+            setQuizMode('category', currentRushCategoryKey || activeCategoryKey);
+            renderFolders();
+        }
+
+        function speakRushPrompt() {
+            if (!currentRushQuestion || !currentRushQuestion.audioText) return;
+            speakText(currentRushQuestion.audioText);
+        }
 
         const langSelect = document.getElementById('lang-select');
         if (langSelect) {
@@ -398,9 +828,12 @@
         document.getElementById('input-word').placeholder = `学習項目を入力 (${langConfig.label})`;
 
         await loadCategoryNames();
+        await loadUserStats();
         await loadWords();
     } else {
+        rushLoop.abort();
         currentUser = null;
+        userStats = null;
         showView('login-view'); // ログインしていない場合はログイン画面を表示
         wordsData = [];
         quizWords = [];
@@ -423,9 +856,12 @@
         
         async function logout() {
             try {
+                rushLoop.abort();
                 await flushDirtyWords();
                 await signOut(auth);
                 activeCategoryKey = null;
+                currentRushCategoryKey = null;
+                userStats = null;
                 dirtyWordUpdates.clear();
                 showBanner("ログアウト完了しました", "success");
             } catch (e) {
@@ -590,6 +1026,7 @@ async function resetCurrentCategory() {
                 keyInput.value = savedKey;
             }
 
+            updateModalRushButton();
             renderWordList();
         }
 
@@ -675,6 +1112,7 @@ async function resetCurrentCategory() {
             setQuizMode(currentMode);
             renderFolders();
             if (document.getElementById('modal-cat-edit').style.display === 'flex') {
+                updateModalRushButton();
                 renderWordList(); 
             }
         }
@@ -762,29 +1200,17 @@ async function resetCurrentCategory() {
             renderCard();
         }
 
-         // カードのテキスト内容から言語を自動判別して読み上げる関数
-function speakCard(side) {
-    if (quizWords.length === 0) return;
-    const current = quizWords[currentIndex];
-    
-    // 押された面（表面または裏面）のテキストを取得
-    const textToSpeak = (side === 'front') ? current.word : current.meaning;
-    
+         // テキスト内容から言語を自動判別して読み上げる共通関数
+function speakText(textToSpeak) {
+    if (!textToSpeak) return;
     const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
-    
-    // === ここがポイント：テキストに日本語（ひらがな・カタカナ・漢字）が含まれているか判定 ===
     const hasJapanese = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(textToSpeak);
-    
-    // 日本語が含まれていれば 'ja-JP'、それ以外は設定された学習言語（例: 'en-US' など）
     const targetLang = hasJapanese ? 'ja-JP' : (langConfig.speechLang || 'en-US');
-    
+
     if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
-        
         const utr = new SpeechSynthesisUtterance(textToSpeak);
         utr.lang = targetLang;
-        
-        // 端末にインストールされている最適なネイティブ音声（ボイス）を選択
         const voices = window.speechSynthesis.getVoices();
         if (voices.length > 0) {
             let selectedVoice = voices.find(voice => voice.lang === targetLang);
@@ -796,11 +1222,17 @@ function speakCard(side) {
                 utr.voice = selectedVoice;
             }
         }
-        
         window.speechSynthesis.speak(utr);
     } else {
         showBanner("音声読み上げ非対応ブラウザです", "error");
     }
+}
+
+function speakCard(side) {
+    if (quizWords.length === 0) return;
+    const current = quizWords[currentIndex];
+    const textToSpeak = (side === 'front') ? current.word : current.meaning;
+    speakText(textToSpeak);
 }
 
 // グローバル関数として登録
@@ -1131,6 +1563,7 @@ window.speakCard = speakCard;
         }
 
         async function handleLangChange(langKey) {
+            rushLoop.abort();
             await flushDirtyWords();
             localStorage.setItem('selected_lang', langKey);
             window.location.reload();
@@ -1182,7 +1615,13 @@ window.speakCard = speakCard;
         window.toggleApiKeyInput = toggleApiKeyInput;
        window.handleAiFileSelected = handleAiFileSelected;
        window.openCategoryEdit = openCategoryEdit;
-       window.setCategorySubMode = setCategorySubMode; // ← ここで新しくグローバル登録
+       window.setCategorySubMode = setCategorySubMode;
+       window.startFolderRush = startFolderRush;
+       window.setRushDirection = setRushDirection;
+       window.abortRush = abortRush;
+       window.retryRush = retryRush;
+       window.exitRush = exitRush;
+       window.speakRushPrompt = speakRushPrompt;
         
         // ▼ カテゴリ学習用パラメータとヘルパー関数（フォルダ内5分類フィルタ）
         let activeCategoryKey = null;           // 選択中のカテゴリキー
@@ -1220,10 +1659,14 @@ window.speakCard = speakCard;
         function setQuizMode(mode, categoryKey = null) {
             currentMode = mode;
             
-            // カテゴリ学習の時だけサブモードボタンを表示
+            // カテゴリ学習の時だけサブモードボタンと50秒ラッシュ起動バーを表示
             const subControls = document.getElementById('category-submode-controls');
             if (subControls) {
                 subControls.style.display = (mode === 'category') ? 'flex' : 'none';
+            }
+            const rushBar = document.getElementById('folder-rush-launch-bar');
+            if (rushBar) {
+                rushBar.style.display = (mode === 'category') ? 'flex' : 'none';
             }
 
             document.getElementById('btn-mode-all').className = mode === 'all' ? 'btn btn-primary' : 'btn btn-secondary';
@@ -1262,6 +1705,7 @@ window.speakCard = speakCard;
             }
             // ==========================================
 
+            updateRushLaunchUI();
             updateChart();
             renderCard();
         }

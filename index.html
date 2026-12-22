@@ -22,16 +22,17 @@
         .btn-google { background-color: #4285F4; color: white; border: none; padding: 12px 24px; font-size: 1rem; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 25px; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
         
         /* 学習項目カードのスタイル（可変長対応） */
-        .card-container { width: 100%; max-width: 400px; min-height: 220px; margin: 15px 0; cursor: pointer; perspective: 1000px; }
+        .card-container { width: 100%; max-width: 400px; min-height: 240px; margin: 6px 0 14px 0; cursor: pointer; perspective: 1000px; }
         .card-inner { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.5s; transform-style: preserve-3d; display: grid; }
         .card-container.flipped .card-inner { transform: rotateY(180deg); }
         
         /* CSS Gridを使ってカードの高さを内容に合わせて自動拡張 */
-        .card-front, .card-back { grid-area: 1 / 1; backface-visibility: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; border-radius: 15px; padding: 25px 20px; box-sizing: border-box; min-height: 220px; height: 100%; box-shadow: 0 4px 10px rgba(0,0,0,0.08); background-color: white; word-break: break-word; }
+        .card-front, .card-back { grid-area: 1 / 1; backface-visibility: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; border-radius: 15px; padding: 24px 20px; box-sizing: border-box; min-height: 240px; height: 100%; box-shadow: 0 4px 10px rgba(0,0,0,0.08); background-color: white; word-break: break-word; }
         .card-back { transform: rotateY(180deg); background-color: #f8f9fa; }
         
-        .word-text { font-size: 2.2rem; font-weight: bold; color: #333; margin-bottom: 12px; line-height: 1.2; }
-        .meaning-text { font-size: 1.6rem; color: #007bff; font-weight: bold; line-height: 1.2; }
+        .word-text { font-size: 1.95rem; font-weight: bold; color: #333; margin: 0; line-height: 1.25; }
+        .meaning-text { font-size: 1.5rem; color: #007bff; font-weight: bold; margin: 0; line-height: 1.3; }
+        .card-back-subword { font-size: 0.92rem; color: #6c757d; font-weight: 600; line-height: 1.2; }
         
         /* 共通UIパーツ */
         .btn { padding: 10px 18px; border: none; border-radius: 8px; font-size: 1rem; cursor: pointer; font-weight: bold; margin: 5px; transition: opacity 0.2s; box-sizing: border-box; }
@@ -68,7 +69,7 @@
         .close-btn { position: absolute; top: 15px; right: 15px; background: #6c757d; color: white; border: none; border-radius: 50%; width: 32px; height: 32px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; line-height: 1; }
 
         /* Phase 2: 50秒ラッシュ用スタイル */
-        .rush-launch-bar { display: none; width: 100%; background: #fff8e1; border: 1px solid #ffe082; border-radius: 10px; padding: 8px; margin-bottom: 8px; box-sizing: border-box; flex-direction: column; gap: 6px; }
+        .rush-launch-bar { display: flex; width: 100%; background: #fff8e1; border: 1px solid #ffe082; border-radius: 10px; padding: 10px; margin-bottom: 14px; box-sizing: border-box; flex-direction: column; gap: 6px; }
         .rush-launch-row { display: flex; gap: 6px; align-items: center; }
         .rush-dir-select { flex: 1; padding: 8px; border-radius: 6px; border: 1px solid #ccc; background: white; font-size: 0.85rem; }
         .btn-rush { background-color: #ff9800; color: white; }
@@ -131,6 +132,31 @@
         .spell-input.is-wrong { border-color: #dc3545; background-color: #f8d7da; color: #721c24; }
         .spell-action-row { display: flex; gap: 6px; margin-top: 8px; }
         .spell-sub-row { display: flex; gap: 6px; margin-top: 6px; }
+
+        /* UI整理: ボトムタブ & カード周り整理 */
+        #main-view { padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
+        .main-tab-panel { display: none; width: 100%; }
+        .main-tab-panel.is-active { display: block; }
+        .bottom-tab-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 400px; display: none; background: white; border-top: 1px solid #dee2e6; box-shadow: 0 -2px 10px rgba(0,0,0,0.06); z-index: 1000; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); box-sizing: border-box; gap: 4px; }
+        .bottom-tab-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: none; background: transparent; color: #6c757d; font-size: 0.72rem; font-weight: bold; padding: 6px 4px; border-radius: 10px; cursor: pointer; }
+        .bottom-tab-btn .tab-icon { font-size: 1.2rem; line-height: 1.1; }
+        .bottom-tab-btn.is-active { color: #007bff; background: #e7f1ff; }
+        .card-stage { position: relative; width: 100%; margin-top: 8px; }
+        .card-meta-header { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 32px; gap: 8px; }
+        .card-meta-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+        .card-progress-pill { font-size: 0.78rem; font-weight: bold; color: #495057; background: white; border: 1px solid #dee2e6; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+        .card-bucket-badge { font-size: 0.72rem; font-weight: bold; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+        .card-menu-wrap { position: relative; flex-shrink: 0; }
+        .btn-card-menu { width: 32px; height: 32px; border-radius: 50%; border: 1px solid #dee2e6; background: white; color: #495057; font-size: 1.1rem; font-weight: bold; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+        .btn-card-menu:active { background: #e9ecef; }
+        .card-action-menu { position: absolute; top: 36px; right: 0; min-width: 170px; background: white; border: 1px solid #dee2e6; border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.14); padding: 6px; display: none; flex-direction: column; gap: 2px; z-index: 100; }
+        .card-action-menu.is-open { display: flex; }
+        .card-menu-item { width: 100%; text-align: left; border: none; background: transparent; color: #333; font-size: 0.88rem; font-weight: bold; padding: 10px 12px; border-radius: 8px; cursor: pointer; }
+        .card-menu-item:active { background: #f0f2f5; }
+        .card-menu-item.is-danger { color: #dc3545; }
+        .stats-section-card { background: white; border-radius: 12px; padding: 12px; margin-bottom: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); box-sizing: border-box; width: 100%; }
+        .stats-section-title { font-size: 0.88rem; font-weight: bold; color: #444; margin: 0 0 8px 0; }
+        .stats-chart-box { width: 100%; height: 180px; }
     </style>
 </head>
 <body>
@@ -154,96 +180,137 @@
             <button class="btn btn-secondary" onclick="logout()" style="padding: 6px 12px; font-size: 0.8rem; margin:0;">ログアウト</button>
         </div>
         
-        <h1 id="view-title">学習帳</h1>
+        <h1 id="view-title" style="margin-top: 2px; margin-bottom: 10px;">学習帳</h1>
 
-        <div id="user-stats-hud" class="user-stats-hud">
-            <div class="stats-pill-group">
-                <span id="hud-streak" class="stats-pill is-streak">🔥 0日連続</span>
-                <span id="hud-bp" class="stats-pill is-bp">⭐ 0 BP</span>
+        <!-- 🃏 タブ1: 学習 -->
+        <div id="tab-panel-study" class="main-tab-panel is-active">
+            <div class="controls" style="margin-bottom: 5px; gap: 5px;">
+                <button class="btn btn-primary" id="btn-mode-all" style="flex:1; padding: 10px 5px; font-size: 0.85rem;" onclick="setQuizMode('all')">全問題</button>
+                <button class="btn btn-secondary" id="btn-mode-cat" style="flex:1; padding: 10px 5px; font-size: 0.85rem;" onclick="openCategoryQuizSelect()">カテゴリ学習</button>
+                <button class="btn btn-secondary" id="btn-mode-review" style="flex:1; padding: 10px 5px; font-size: 0.85rem;" onclick="setQuizMode('review')">復習</button>
             </div>
-            <span id="hud-today-status" class="stats-status-text">4時更新</span>
-        </div>
-        
-        <div style="width: 100%; height: 130px; margin: 10px 0 5px 0;">
-            <canvas id="progressChart"></canvas>
-        </div>
-
-        <div class="controls" style="margin-bottom: 5px; gap: 5px;">
-            <button class="btn btn-primary" id="btn-mode-all" style="flex:1; padding: 10px 5px; font-size: 0.85rem;" onclick="setQuizMode('all')">全問題</button>
-            <button class="btn btn-secondary" id="btn-mode-cat" style="flex:1; padding: 10px 5px; font-size: 0.85rem;" onclick="openCategoryQuizSelect()">カテゴリ学習</button>
-            <button class="btn btn-secondary" id="btn-mode-review" style="flex:1; padding: 10px 5px; font-size: 0.85rem;" onclick="setQuizMode('review')">復習</button>
-        </div>
-        
-        <!-- ▼ カテゴリ学習時のサブモード切替ボタン行（フォルダ内5分類フィルタ） -->
-        <div class="controls" id="category-submode-controls" style="display: none; margin-bottom: 5px; gap: 4px;">
-            <button class="btn btn-primary" id="btn-cat-all" style="flex:1; padding: 7px 3px; font-size: 0.75rem; margin: 2px;" onclick="setCategorySubMode('cat-all')">全語</button>
-            <button class="btn btn-secondary" id="btn-cat-weak" style="flex:1; padding: 7px 3px; font-size: 0.75rem; margin: 2px;" onclick="setCategorySubMode('weak')">苦手</button>
-            <button class="btn btn-secondary" id="btn-cat-fading" style="flex:1; padding: 7px 3px; font-size: 0.75rem; margin: 2px;" onclick="setCategorySubMode('fading')">忘れかけ</button>
-            <button class="btn btn-secondary" id="btn-cat-shaky" style="flex:1; padding: 7px 3px; font-size: 0.75rem; margin: 2px;" onclick="setCategorySubMode('shaky')">うろ覚え</button>
-        </div>
-        <!-- ▲ ここまで -->
-
-        <!-- ▼ Phase 2 & 3: 選択フォルダ内 ゲーム起動バー -->
-        <div id="folder-rush-launch-bar" class="rush-launch-bar">
-            <div class="rush-launch-row">
-                <select id="rush-direction-select" class="rush-dir-select" onchange="setRushDirection(this.value)">
-                    <option value="word_to_meaning">単語 → 意味</option>
-                    <option value="meaning_to_word">意味 → 単語</option>
-                    <option value="mix">ミックス</option>
-                </select>
-                <button class="btn btn-rush" id="btn-start-folder-rush" style="margin:0; padding: 8px 12px; font-size: 0.85rem; white-space: nowrap;" onclick="startFolderRush()">⚡ 50秒ラッシュ</button>
+            
+            <!-- ▼ カテゴリ学習時のサブモード切替ボタン行（フォルダ内5分類フィルタ） -->
+            <div class="controls" id="category-submode-controls" style="display: none; margin-bottom: 5px; gap: 4px;">
+                <button class="btn btn-primary" id="btn-cat-all" style="flex:1; padding: 7px 3px; font-size: 0.75rem; margin: 2px;" onclick="setCategorySubMode('cat-all')">全語</button>
+                <button class="btn btn-secondary" id="btn-cat-weak" style="flex:1; padding: 7px 3px; font-size: 0.75rem; margin: 2px;" onclick="setCategorySubMode('weak')">苦手</button>
+                <button class="btn btn-secondary" id="btn-cat-fading" style="flex:1; padding: 7px 3px; font-size: 0.75rem; margin: 2px;" onclick="setCategorySubMode('fading')">忘れかけ</button>
+                <button class="btn btn-secondary" id="btn-cat-shaky" style="flex:1; padding: 7px 3px; font-size: 0.75rem; margin: 2px;" onclick="setCategorySubMode('shaky')">うろ覚え</button>
             </div>
-            <div class="rush-launch-row">
-                <button class="btn btn-audio-toggle" id="btn-quest-listening-toggle" style="margin:0; padding: 8px 10px; font-size: 0.8rem; white-space: nowrap;" onclick="toggleQuestListening()">🔊 音声あり</button>
-                <button class="btn btn-quest" id="btn-start-folder-quest" style="flex:1; margin:0; padding: 8px 12px; font-size: 0.85rem; white-space: nowrap;" onclick="startFolderQuest()">🧭 冒険クエスト (最大8問)</button>
+            <!-- ▲ ここまで -->
+
+            <div class="card-stage">
+                <div class="card-meta-header" id="card-meta-header">
+                    <div class="card-meta-left">
+                        <span id="card-progress-text" class="card-progress-pill">0 / 0 語</span>
+                        <span id="card-bucket-badge" class="card-bucket-badge" style="display:none;"></span>
+                    </div>
+                    <div class="card-menu-wrap">
+                        <button type="button" id="btn-card-menu" class="btn-card-menu" aria-label="カード操作メニュー" onclick="toggleCardMenu(event)">⋯</button>
+                        <div id="card-action-menu" class="card-action-menu">
+                            <button type="button" class="card-menu-item" onclick="closeCardMenu(); editCurrentCard();">✏️ このカードを編集</button>
+                            <button type="button" class="card-menu-item" onclick="closeCardMenu(); openMoveCategoryModal();">📁 カテゴリを移動</button>
+                            <button type="button" class="card-menu-item is-danger" onclick="closeCardMenu(); deleteCurrentCard();">🗑️ このカードを削除</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-container" id="word-card" onclick="toggleAnswer()">
+                    <div class="card-inner">
+                        <div class="card-front">
+                            <div class="word-text" id="card-front-text">読み込み中...</div>
+                            <button class="btn btn-secondary" onclick="event.stopPropagation(); speakCard('front');" style="padding: 6px 16px; font-size: 0.9rem; border-radius: 20px; margin: 4px 0 0 0;">🔊 発音を聴く</button>
+                        </div>
+                        <div class="card-back">
+                            <div class="card-back-subword" id="card-back-word"></div>
+                            <div class="meaning-text" id="card-back-text">単語</div>
+                            <button class="btn btn-secondary" onclick="event.stopPropagation(); speakCard('back');" style="padding: 6px 16px; font-size: 0.9rem; border-radius: 20px; margin: 4px 0 0 0;">🔊 発音を聴く</button>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <div class="rush-launch-row">
-                <button class="btn btn-spell" id="btn-start-folder-spell" style="flex:1; margin:0; padding: 8px 12px; font-size: 0.85rem; white-space: nowrap;" onclick="startFolderSpell()">✍️ スペル入力 (最大8問)</button>
+
+            <div class="controls" id="card-controls" style="display: flex; gap: 10px;">
+                <button class="btn btn-success" style="flex:1; font-size: 1.1rem; padding: 12px;" onclick="setWordStatus('correct')">⭕ 正解</button>
+                <button class="btn btn-danger" style="flex:1; font-size: 1.1rem; padding: 12px;" onclick="setWordStatus('wrong')">❌ 不正解</button>
             </div>
-            <div style="display:flex; justify-content:space-between; gap:8px; font-size: 0.74rem; color: #7a5c00; flex-wrap: wrap;">
-                <span id="quest-launch-info"></span>
-                <span id="spell-launch-info"></span>
-                <span id="rush-launch-best" style="text-align: right;"></span>
+            
+            <div class="controls" id="next-controls" style="margin-top: 10px;">
+                <button class="btn btn-primary" style="width:100%; padding: 12px;" onclick="nextCard()">スキップ / 次のカード ➔</button>
             </div>
         </div>
 
-        <div class="controls" id="current-card-edit-controls" style="margin-bottom: 10px; gap: 5px;">
-            <button class="btn btn-secondary" style="flex:1; font-size: 0.8rem; padding: 8px 5px; background-color: #888;" onclick="editCurrentCard()">✏️ 現在のカードを編集</button>
-            <button class="btn btn-danger" style="flex:1; font-size: 0.8rem; padding: 8px 5px; background-color: #d9534f;" onclick="deleteCurrentCard()">🗑️ 現在のカードを削除</button>
+        <!-- 📁 タブ2: フォルダ & ゲーム起動 -->
+        <div id="tab-panel-folders" class="main-tab-panel">
+            <div id="folder-rush-launch-bar" class="rush-launch-bar">
+                <div class="rush-launch-row">
+                    <select id="game-folder-select" class="rush-dir-select" onchange="handleGameFolderSelect(this.value)"></select>
+                </div>
+                <div class="rush-launch-row">
+                    <select id="rush-direction-select" class="rush-dir-select" onchange="setRushDirection(this.value)">
+                        <option value="word_to_meaning">単語 → 意味</option>
+                        <option value="meaning_to_word">意味 → 単語</option>
+                        <option value="mix">ミックス</option>
+                    </select>
+                    <button class="btn btn-rush" id="btn-start-folder-rush" style="margin:0; padding: 8px 12px; font-size: 0.85rem; white-space: nowrap;" onclick="startFolderRush()">⚡ 50秒ラッシュ</button>
+                </div>
+                <div class="rush-launch-row">
+                    <button class="btn btn-audio-toggle" id="btn-quest-listening-toggle" style="margin:0; padding: 8px 10px; font-size: 0.8rem; white-space: nowrap;" onclick="toggleQuestListening()">🔊 音声あり</button>
+                    <button class="btn btn-quest" id="btn-start-folder-quest" style="flex:1; margin:0; padding: 8px 12px; font-size: 0.85rem; white-space: nowrap;" onclick="startFolderQuest()">🧭 冒険クエスト (最大8問)</button>
+                </div>
+                <div class="rush-launch-row">
+                    <button class="btn btn-spell" id="btn-start-folder-spell" style="flex:1; margin:0; padding: 8px 12px; font-size: 0.85rem; white-space: nowrap;" onclick="startFolderSpell()">✍️ スペル入力 (最大8問)</button>
+                </div>
+                <div style="display:flex; justify-content:space-between; gap:8px; font-size: 0.74rem; color: #7a5c00; flex-wrap: wrap;">
+                    <span id="quest-launch-info"></span>
+                    <span id="spell-launch-info"></span>
+                    <span id="rush-launch-best" style="text-align: right;"></span>
+                </div>
+            </div>
+
+            <h3 style="margin: 12px 0 4px 0; font-size: 1.05rem; color:#444; text-align: center;">カテゴリー一覧</h3>
+            <p style="text-align:center; font-size: 0.78rem; color:#777; margin-top: 0;">タップして追加・編集</p>
+            <div id="folder-grid" class="folder-grid"></div>
         </div>
 
-        <div class="card-container" id="word-card" onclick="toggleAnswer()">
-    <div class="card-inner">              
-       <div class="card-front">
-            <div class="word-text" id="card-front-text">読み込み中...</div>
-            <!-- 表面用ボタン：'front' を渡す -->
-            <button class="btn btn-secondary" onclick="event.stopPropagation(); speakCard('front');" style="padding: 6px 16px; font-size: 0.9rem; border-radius: 20px; margin-top:15px;">🔊 発音を聴く</button>
-        </div>
-        <div class="card-back">
-            <div class="meaning-text" id="card-back-text">単語</div>
-            <!-- 裏面用ボタン：'back' を渡す -->
-            <button class="btn btn-secondary" onclick="event.stopPropagation(); speakCard('back');" style="padding: 6px 16px; font-size: 0.9rem; border-radius: 20px; margin-top:15px;">🔊 発音を聴く</button>
-        </div>
-    </div>
-</div>
-        <div class="controls" id="card-controls" style="display: flex; gap: 10px;">
-            <button class="btn btn-success" style="flex:1; font-size: 1.1rem; padding: 12px;" onclick="setWordStatus('correct')">⭕ 正解</button>
-            <button class="btn btn-danger" style="flex:1; font-size: 1.1rem; padding: 12px;" onclick="setWordStatus('wrong')">❌ 不正解</button>
-        </div>
-        
-        <div class="controls" id="next-controls" style="margin-top: 10px;">
-            <button class="btn btn-primary" style="width:100%; padding: 12px;" onclick="nextCard()">スキップ / 次のカード ➔</button>
-        </div>
+        <!-- 📊 タブ3: 成績 -->
+        <div id="tab-panel-stats" class="main-tab-panel">
+            <div id="user-stats-hud" class="user-stats-hud">
+                <div class="stats-pill-group">
+                    <span id="hud-streak" class="stats-pill is-streak">🔥 0日連続</span>
+                    <span id="hud-bp" class="stats-pill is-bp">⭐ 0 BP</span>
+                </div>
+                <span id="hud-today-status" class="stats-status-text">4時更新</span>
+            </div>
 
-        <div class="controls" id="move-category-controls" style="margin-top: 5px;">
-            <button class="btn btn-secondary" style="width:100%; padding: 12px; background-color: #17a2b8; color: white;" onclick="openMoveCategoryModal()">📁 カテゴリを移動する</button>
-        </div>
+            <div class="stats-section-card">
+                <div class="stats-chart-box">
+                    <canvas id="progressChart"></canvas>
+                </div>
+            </div>
 
-        <h3 style="margin: 25px 0 5px 0; font-size: 1.1rem; color:#444; text-align: center;">カテゴリー一覧</h3>
-        <p style="text-align:center; font-size: 0.8rem; color:#777; margin-top: 0;">タップして追加・編集</p>
-        <div id="folder-grid" class="folder-grid"></div>
+            <div class="stats-section-card">
+                <div class="stats-section-title">現在の言語のゲーム記録</div>
+                <div id="stats-summary-grid" class="rush-result-grid" style="margin: 0;"></div>
+            </div>
+        </div>
 
     </section>
+
+    <nav id="bottom-tab-bar" class="bottom-tab-bar" aria-label="メインナビゲーション">
+        <button type="button" id="tab-btn-study" class="bottom-tab-btn is-active" onclick="switchMainTab('study')">
+            <span class="tab-icon">🃏</span>
+            <span>学習</span>
+        </button>
+        <button type="button" id="tab-btn-folders" class="bottom-tab-btn" onclick="switchMainTab('folders')">
+            <span class="tab-icon">📁</span>
+            <span>フォルダ</span>
+        </button>
+        <button type="button" id="tab-btn-stats" class="bottom-tab-btn" onclick="switchMainTab('stats')">
+            <span class="tab-icon">📊</span>
+            <span>成績</span>
+        </button>
+    </nav>
 
     <!-- ▼ Phase 2: 50秒ラッシュ専用ビュー -->
     <section id="rush-view" class="view-section">
@@ -723,6 +790,28 @@
                 statusEl.textContent = '今日からスタート (4時更新)';
                 statusEl.classList.remove('is-done');
             }
+
+            const summaryGrid = document.getElementById('stats-summary-grid');
+            if (summaryGrid) {
+                const ls = getLangStats(currentLang);
+                summaryGrid.innerHTML = '';
+                const tiles = [
+                    ['ラッシュ最高点', `${ls.rushHighScore} 点`],
+                    ['ラッシュ最大コンボ', `${ls.rushBestCombo}`],
+                    ['クエストクリア', `${ls.questClears} 回`],
+                    ['スペルクリア', `${ls.spellClears} 回`],
+                    ['累計ゲーム数', `${ls.totalSessions} 回`]
+                ];
+                tiles.forEach(([label, value]) => {
+                    const div = document.createElement('div');
+                    div.className = 'rush-stat-tile';
+                    div.appendChild(document.createTextNode(label));
+                    const strong = document.createElement('strong');
+                    strong.textContent = value;
+                    div.appendChild(strong);
+                    summaryGrid.appendChild(div);
+                });
+            }
         }
 
         async function loadUserStats() {
@@ -818,23 +907,52 @@
             updateRushLaunchUI();
         }
 
+        let activeGameFolderKey = null;
+
+        function getGameFolderKey() {
+            return activeGameFolderKey || activeCategoryKey || 'cat_default';
+        }
+
+        function renderGameFolderSelect() {
+            const sel = document.getElementById('game-folder-select');
+            if (!sel) return;
+            const targetKey = getGameFolderKey();
+            sel.innerHTML = '';
+            catKeys.forEach(key => {
+                const count = wordsData.filter(w => w.category === key).length;
+                const opt = document.createElement('option');
+                opt.value = key;
+                opt.textContent = `${getCatName(key)} (${count}項目)`;
+                sel.appendChild(opt);
+            });
+            sel.value = catKeys.includes(targetKey) ? targetKey : 'cat_default';
+        }
+
+        function handleGameFolderSelect(key) {
+            activeGameFolderKey = key;
+            updateRushLaunchUI();
+            updateQuestLaunchUI();
+            updateSpellLaunchUI();
+        }
+
         function updateRushLaunchUI() {
             const dirSelect = document.getElementById('rush-direction-select');
             if (dirSelect) dirSelect.value = rushDirection;
 
             const btn = document.getElementById('btn-start-folder-rush');
             const bestEl = document.getElementById('rush-launch-best');
-            if (!btn || !bestEl || !activeCategoryKey) return;
+            const targetKey = getGameFolderKey();
+            if (!btn || !bestEl || !targetKey) return;
 
-            const folderWords = wordsData.filter(w => w.category === activeCategoryKey);
+            const folderWords = wordsData.filter(w => w.category === targetKey);
             const playable = canBuildChoices(folderWords, wordsData, rushDirection);
             btn.disabled = !playable;
 
-            const folderBest = Number(getLangStats(currentLang).bestByCategory[activeCategoryKey]) || 0;
+            const folderBest = Number(getLangStats(currentLang).bestByCategory[targetKey]) || 0;
             if (!playable) {
                 bestEl.textContent = "※3択を作るには同言語で重複しない項目が3語以上必要です";
             } else {
-                bestEl.textContent = folderBest > 0 ? `このフォルダの自己ベスト: ${folderBest} 点` : "自己ベスト: 未記録";
+                bestEl.textContent = folderBest > 0 ? `自己ベスト: ${folderBest} 点` : "自己ベスト: 未記録";
             }
         }
 
@@ -971,7 +1089,7 @@
                 showBanner("ログインが必要です", "error");
                 return;
             }
-            const targetKey = categoryKey || activeCategoryKey;
+            const targetKey = categoryKey || getGameFolderKey();
             if (!targetKey) {
                 showBanner("フォルダを選択してください", "error");
                 return;
@@ -1010,7 +1128,8 @@
             currentRushQuestion = null;
             await flushDirtyWords();
             showView('main-view');
-            setQuizMode('category', currentRushCategoryKey || activeCategoryKey);
+            setQuizMode('category', currentRushCategoryKey || getGameFolderKey());
+            switchMainTab('folders');
             renderFolders();
         }
 
@@ -1024,7 +1143,8 @@
             rushLoop.abort();
             currentRushQuestion = null;
             showView('main-view');
-            setQuizMode('category', currentRushCategoryKey || activeCategoryKey);
+            setQuizMode('category', currentRushCategoryKey || getGameFolderKey());
+            switchMainTab('folders');
             renderFolders();
         }
 
@@ -1088,9 +1208,10 @@
             updateQuestListeningButtons();
             const btn = document.getElementById('btn-start-folder-quest');
             const infoEl = document.getElementById('quest-launch-info');
-            if (!btn || !infoEl || !activeCategoryKey) return;
+            const targetKey = getGameFolderKey();
+            if (!btn || !infoEl || !targetKey) return;
 
-            const folderWords = wordsData.filter(w => w.category === activeCategoryKey);
+            const folderWords = wordsData.filter(w => w.category === targetKey);
             const playable = canBuildChoices(folderWords, wordsData, 'mix');
             btn.disabled = !playable;
 
@@ -1339,7 +1460,7 @@
                 showBanner("ログインが必要です", "error");
                 return;
             }
-            const targetKey = categoryKey || activeCategoryKey;
+            const targetKey = categoryKey || getGameFolderKey();
             if (!targetKey) {
                 showBanner("フォルダを選択してください", "error");
                 return;
@@ -1388,7 +1509,8 @@
             currentQuestWord = null;
             await flushDirtyWords();
             showView('main-view');
-            setQuizMode('category', currentQuestCategoryKey || activeCategoryKey);
+            setQuizMode('category', currentQuestCategoryKey || getGameFolderKey());
+            switchMainTab('folders');
             renderFolders();
         }
 
@@ -1405,7 +1527,8 @@
             currentQuestQuestion = null;
             currentQuestWord = null;
             showView('main-view');
-            setQuizMode('category', currentQuestCategoryKey || activeCategoryKey);
+            setQuizMode('category', currentQuestCategoryKey || getGameFolderKey());
+            switchMainTab('folders');
             renderFolders();
         }
 
@@ -1470,9 +1593,10 @@
         function updateSpellLaunchUI() {
             const btn = document.getElementById('btn-start-folder-spell');
             const infoEl = document.getElementById('spell-launch-info');
-            if (!btn || !infoEl || !activeCategoryKey) return;
+            const targetKey = getGameFolderKey();
+            if (!btn || !infoEl || !targetKey) return;
 
-            const folderWords = wordsData.filter(w => w.category === activeCategoryKey);
+            const folderWords = wordsData.filter(w => w.category === targetKey);
             const playable = canBuildSpell(folderWords);
             btn.disabled = !playable;
 
@@ -1811,7 +1935,7 @@
                 showBanner("ログインが必要です", "error");
                 return;
             }
-            const targetKey = categoryKey || activeCategoryKey;
+            const targetKey = categoryKey || getGameFolderKey();
             if (!targetKey) {
                 showBanner("フォルダを選択してください", "error");
                 return;
@@ -1848,7 +1972,8 @@
             resetSpellState();
             await flushDirtyWords();
             showView('main-view');
-            setQuizMode('category', currentSpellCategoryKey || activeCategoryKey);
+            setQuizMode('category', currentSpellCategoryKey || getGameFolderKey());
+            switchMainTab('folders');
             renderFolders();
         }
 
@@ -1861,7 +1986,8 @@
         function exitSpell() {
             resetSpellState();
             showView('main-view');
-            setQuizMode('category', currentSpellCategoryKey || activeCategoryKey);
+            setQuizMode('category', currentSpellCategoryKey || getGameFolderKey());
+            switchMainTab('folders');
             renderFolders();
         }
 
@@ -1886,6 +2012,7 @@
     if (user) {
         currentUser = user;
         showView('main-view'); // ログインしている場合はメイン画面を表示
+        switchMainTab('study');
         const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
         document.getElementById('study-title').textContent = langConfig.title;
         document.getElementById('view-title').textContent = langConfig.title;
@@ -1901,6 +2028,7 @@
         questLoop.abort();
         resetSpellState();
         currentUser = null;
+        activeGameFolderKey = null;
         userStats = null;
         updateUserStatsHUD();
         showView('login-view'); // ログインしていない場合はログイン画面を表示
@@ -1933,6 +2061,7 @@
                 await flushDirtyWords();
                 await signOut(auth);
                 activeCategoryKey = null;
+                activeGameFolderKey = null;
                 currentRushCategoryKey = null;
                 currentQuestCategoryKey = null;
                 currentSpellCategoryKey = null;
@@ -2186,6 +2315,9 @@ async function resetCurrentCategory() {
             }
             
             wordsData.sort((a, b) => catKeys.indexOf(a.category) - catKeys.indexOf(b.category));
+            if (!activeGameFolderKey) {
+                activeGameFolderKey = catKeys.find(k => wordsData.some(w => w.category === k)) || 'cat_default';
+            }
             
             setQuizMode(currentMode);
             renderFolders();
@@ -2198,18 +2330,21 @@ async function resetCurrentCategory() {
         }
 
         function renderCard() {
+            closeCardMenu();
             const card = document.getElementById('word-card');
             card.classList.remove('flipped');
             
             const hasData = quizWords.length > 0;
             document.getElementById('card-controls').style.display = hasData ? 'flex' : 'none';
-            document.getElementById('current-card-edit-controls').style.display = hasData ? 'flex' : 'none';
-            document.getElementById('move-category-controls').style.display = hasData ? 'flex' : 'none';
+            const metaHeader = document.getElementById('card-meta-header');
+            if (metaHeader) metaHeader.style.visibility = hasData ? 'visible' : 'hidden';
 
             if (!hasData) {
                 const isFilteredReview = currentMode === 'review' || (currentMode === 'category' && currentCategorySubMode !== 'cat-all');
                 document.getElementById('card-front-text').textContent = isFilteredReview ? "該当する復習完了🎉" : "項目がありません";
                 document.getElementById('card-back-text').textContent = "";
+                const backWordEl = document.getElementById('card-back-word');
+                if (backWordEl) backWordEl.textContent = "";
                 return;
             }
 
@@ -2218,13 +2353,29 @@ async function resetCurrentCategory() {
             if (current && current.id) {
                 localStorage.setItem(getLastCardStorageKey(), current.id);
             }
-            
-            // 表面に「意味（日本語）」、裏面に「単語（英語）」を設定
-            document.getElementById('card-front-text').textContent = current.word; 
-    document.getElementById('card-back-text').textContent = current.meaning;   
+
+            const nowMs = Date.now();
+            const bucket = classifyWord(current, nowMs);
+            const meta = BUCKET_META[bucket];
+            const effScore = Math.round(computeEffectiveMemory(current, nowMs));
+            const progressEl = document.getElementById('card-progress-text');
+            if (progressEl) progressEl.textContent = `${currentIndex + 1} / ${quizWords.length} 語`;
+            const badgeEl = document.getElementById('card-bucket-badge');
+            if (badgeEl) {
+                badgeEl.style.display = 'inline-block';
+                badgeEl.textContent = bucket === 'unlearned' ? meta.label : `${meta.label} ${effScore}%`;
+                badgeEl.style.backgroundColor = meta.color;
+                badgeEl.style.color = bucket === 'fading' ? '#333' : 'white';
+            }
+
+            document.getElementById('card-front-text').textContent = current.word;
+            document.getElementById('card-back-text').textContent = current.meaning;
+            const backWordEl = document.getElementById('card-back-word');
+            if (backWordEl) backWordEl.textContent = current.word;
         }
 
         function toggleAnswer() {
+            closeCardMenu();
             if (quizWords.length === 0) return;
             const card = document.getElementById('word-card');
             card.classList.toggle('flipped');
@@ -2532,6 +2683,7 @@ window.speakCard = speakCard;
                 div.onclick = () => openCategoryEdit(key); // ⭕ タップ時にカテゴリー編集モーダルを開く処理を追加
                 container.appendChild(div);
             });
+            renderGameFolderSelect();
         }
 
                 function renderWordList() {
@@ -2614,6 +2766,7 @@ window.speakCard = speakCard;
         }
 
         function updateChart() {
+            if (activeMainTab !== 'stats') return;
             const ctx = document.getElementById('progressChart')?.getContext('2d');
             if (!ctx) return;
 
@@ -2659,10 +2812,47 @@ window.speakCard = speakCard;
             window.location.reload();
         }
 
+        let activeMainTab = 'study';
+
+        function switchMainTab(tab) {
+            activeMainTab = tab;
+            closeCardMenu();
+            ['study', 'folders', 'stats'].forEach(name => {
+                const panel = document.getElementById(`tab-panel-${name}`);
+                const btn = document.getElementById(`tab-btn-${name}`);
+                if (panel) panel.classList.toggle('is-active', name === tab);
+                if (btn) btn.classList.toggle('is-active', name === tab);
+            });
+            if (tab === 'folders') {
+                renderGameFolderSelect();
+                updateRushLaunchUI();
+                updateQuestLaunchUI();
+                updateSpellLaunchUI();
+            } else if (tab === 'stats') {
+                updateUserStatsHUD();
+                updateChart();
+            }
+        }
+
+        function toggleCardMenu(event) {
+            if (event) event.stopPropagation();
+            if (quizWords.length === 0) return;
+            const menu = document.getElementById('card-action-menu');
+            if (menu) menu.classList.toggle('is-open');
+        }
+
+        function closeCardMenu() {
+            const menu = document.getElementById('card-action-menu');
+            if (menu) menu.classList.remove('is-open');
+        }
+
         function showView(viewId) {
+            closeCardMenu();
             document.querySelectorAll('.view-section').forEach(sec => sec.style.display = 'none');
             const target = document.getElementById(viewId);
             if (target) target.style.display = 'block';
+            const tabBar = document.getElementById('bottom-tab-bar');
+            if (tabBar) tabBar.style.display = (viewId === 'main-view') ? 'flex' : 'none';
         }
 
         let bannerTimer = null; // タイマーIDを保持する変数
@@ -2730,6 +2920,10 @@ window.speakCard = speakCard;
        window.abortSpell = abortSpell;
        window.retrySpell = retrySpell;
        window.exitSpell = exitSpell;
+       window.switchMainTab = switchMainTab;
+       window.toggleCardMenu = toggleCardMenu;
+       window.closeCardMenu = closeCardMenu;
+       window.handleGameFolderSelect = handleGameFolderSelect;
         
         // ▼ カテゴリ学習用パラメータとヘルパー関数（フォルダ内5分類フィルタ）
         let activeCategoryKey = null;           // 選択中のカテゴリキー
@@ -2765,16 +2959,13 @@ window.speakCard = speakCard;
         // ▲ ここまで
 
         function setQuizMode(mode, categoryKey = null) {
+            closeCardMenu();
             currentMode = mode;
             
-            // カテゴリ学習の時だけサブモードボタンと50秒ラッシュ起動バーを表示
+            // カテゴリ学習の時だけサブモードボタンを表示
             const subControls = document.getElementById('category-submode-controls');
             if (subControls) {
                 subControls.style.display = (mode === 'category') ? 'flex' : 'none';
-            }
-            const rushBar = document.getElementById('folder-rush-launch-bar');
-            if (rushBar) {
-                rushBar.style.display = (mode === 'category') ? 'flex' : 'none';
             }
 
             document.getElementById('btn-mode-all').className = mode === 'all' ? 'btn btn-primary' : 'btn btn-secondary';
@@ -2784,6 +2975,7 @@ window.speakCard = speakCard;
             if (mode === 'category') {
                 if (categoryKey) {
                     activeCategoryKey = categoryKey;
+                    activeGameFolderKey = categoryKey;
                     currentCategorySubMode = 'cat-all'; // デフォルトは「カテゴリ総復習」
                 }
                 updateCategorySubModeUI();
@@ -2840,6 +3032,12 @@ window.speakCard = speakCard;
         window.addEventListener('pagehide', () => {
             savePendingUpdates();
             flushDirtyWords();
+        });
+
+        document.addEventListener('click', (event) => {
+            if (!event.target.closest('.card-menu-wrap')) {
+                closeCardMenu();
+            }
         });
     </script>
 

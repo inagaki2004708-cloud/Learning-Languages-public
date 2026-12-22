@@ -95,6 +95,21 @@
         .rush-stat-tile strong { display: block; font-size: 1.05rem; color: #222; margin-top: 2px; }
         .rush-mistake-list { text-align: left; max-height: 180px; overflow-y: auto; border-top: 1px solid #eee; margin-top: 10px; padding-top: 8px; }
         .rush-mistake-item { padding: 6px 0; border-bottom: 1px solid #f1f3f5; font-size: 0.85rem; }
+
+        /* Phase 3: 冒険クエスト用スタイル */
+        .btn-quest { background-color: #20c997; color: white; }
+        .btn-quest:disabled { background-color: #ccc; cursor: not-allowed; }
+        .btn-audio-toggle { background-color: #e9ecef; color: #333; border: 1px solid #ced4da; }
+        .btn-audio-toggle.is-off { background-color: #f8f9fa; color: #888; text-decoration: line-through; }
+        .quest-phase-badge { font-size: 0.72rem; font-weight: bold; padding: 2px 8px; border-radius: 999px; background: #e3f2fd; color: #0056b3; }
+        .quest-phase-badge.is-retry { background: #fff3cd; color: #856404; }
+        .quest-progress-fill { height: 100%; width: 0%; background: #20c997; transition: width 0.25s ease, background-color 0.2s; }
+        .quest-progress-fill.is-retry { background: #fd7e14; }
+        .quest-listening-box { display: none; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0; }
+        .quest-listen-icon { font-size: 2.2rem; line-height: 1; }
+        .quest-result-badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: bold; background: #d4edda; color: #155724; margin-bottom: 6px; }
+        .quest-result-badge.is-perfect { background: #fff3cd; color: #856404; }
+        .quest-mistake-tag { font-size: 0.7rem; padding: 1px 6px; border-radius: 8px; background: #d4edda; color: #155724; margin-left: 6px; }
     </style>
 </head>
 <body>
@@ -139,7 +154,7 @@
         </div>
         <!-- ▲ ここまで -->
 
-        <!-- ▼ Phase 2: 選択フォルダ内 50秒ラッシュ起動バー -->
+        <!-- ▼ Phase 2 & 3: 選択フォルダ内 ゲーム起動バー -->
         <div id="folder-rush-launch-bar" class="rush-launch-bar">
             <div class="rush-launch-row">
                 <select id="rush-direction-select" class="rush-dir-select" onchange="setRushDirection(this.value)">
@@ -147,9 +162,16 @@
                     <option value="meaning_to_word">意味 → 単語</option>
                     <option value="mix">ミックス</option>
                 </select>
-                <button class="btn btn-rush" id="btn-start-folder-rush" style="margin:0; padding: 8px 12px; font-size: 0.85rem; white-space: nowrap;" onclick="startFolderRush(activeCategoryKey)">⚡ 50秒ラッシュ</button>
+                <button class="btn btn-rush" id="btn-start-folder-rush" style="margin:0; padding: 8px 12px; font-size: 0.85rem; white-space: nowrap;" onclick="startFolderRush()">⚡ 50秒ラッシュ</button>
             </div>
-            <div id="rush-launch-best" style="font-size: 0.75rem; color: #7a5c00; text-align: right;"></div>
+            <div class="rush-launch-row">
+                <button class="btn btn-audio-toggle" id="btn-quest-listening-toggle" style="margin:0; padding: 8px 10px; font-size: 0.8rem; white-space: nowrap;" onclick="toggleQuestListening()">🔊 音声あり</button>
+                <button class="btn btn-quest" id="btn-start-folder-quest" style="flex:1; margin:0; padding: 8px 12px; font-size: 0.85rem; white-space: nowrap;" onclick="startFolderQuest()">🧭 冒険クエスト (最大8問)</button>
+            </div>
+            <div style="display:flex; justify-content:space-between; gap:8px; font-size: 0.74rem; color: #7a5c00;">
+                <span id="quest-launch-info"></span>
+                <span id="rush-launch-best" style="text-align: right;"></span>
+            </div>
         </div>
 
         <div class="controls" id="current-card-edit-controls" style="margin-bottom: 10px; gap: 5px;">
@@ -236,6 +258,57 @@
         </div>
     </section>
 
+    <!-- ▼ Phase 3: 冒険クエスト専用ビュー -->
+    <section id="quest-view" class="view-section">
+        <div class="rush-header">
+            <button class="btn btn-secondary" style="margin:0; padding: 6px 12px; font-size: 0.8rem;" onclick="abortQuest()">← 中断</button>
+            <div id="quest-folder-name" style="font-weight: bold; font-size: 0.9rem; color: #444; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></div>
+            <button class="btn btn-audio-toggle" id="btn-quest-view-audio-toggle" style="margin:0; padding: 5px 10px; font-size: 0.75rem; white-space: nowrap;" onclick="toggleQuestListening()">🔊 音声あり</button>
+        </div>
+
+        <div class="rush-timer-track">
+            <div id="quest-progress-bar-fill" class="quest-progress-fill"></div>
+        </div>
+
+        <div class="rush-stats-bar" style="align-items: center;">
+            <span id="quest-progress-text">1 / 8 問</span>
+            <span id="quest-phase-badge" class="quest-phase-badge">クエスト進行中</span>
+        </div>
+
+        <div id="quest-playing-panel">
+            <div class="rush-prompt-card">
+                <span id="quest-kind-label" class="rush-kind-badge"></span>
+                <div id="quest-prompt-text" class="rush-prompt-text"></div>
+                <div id="quest-listening-box" class="quest-listening-box">
+                    <div class="quest-listen-icon">🎧</div>
+                    <div style="font-size: 0.85rem; color: #555;">音声を聴いて意味を選んでください</div>
+                </div>
+                <button class="btn btn-secondary" id="btn-quest-replay-audio" onclick="speakQuestPrompt()" style="padding: 5px 14px; font-size: 0.82rem; border-radius: 20px; margin: 12px 0 0 0;">🔊 音声を再生</button>
+            </div>
+            <div id="quest-feedback-text" class="rush-feedback-line"></div>
+            <div id="quest-choices" class="rush-choices"></div>
+            <div id="quest-next-wrap" style="display: none; margin-top: 12px;">
+                <button class="btn btn-primary" style="width: 100%; margin: 0; padding: 12px;" onclick="advanceQuest()">確認して次へ ➔</button>
+            </div>
+        </div>
+
+        <div id="quest-result-panel" style="display: none;">
+            <div class="rush-result-card">
+                <div id="quest-result-badge" class="quest-result-badge">QUEST CLEAR!</div>
+                <div id="quest-result-score" class="rush-result-score" style="color: #20c997;">0 / 0</div>
+                <div id="quest-result-stats" class="rush-result-grid"></div>
+                <div id="quest-result-mistakes-wrap" style="display:none; text-align: left;">
+                    <div style="font-size: 0.85rem; font-weight: bold; color: #856404; margin-top: 8px;">今回つまずいた単語（リベンジ対象）</div>
+                    <div id="quest-result-mistakes" class="rush-mistake-list"></div>
+                </div>
+                <div style="display: flex; gap: 8px; margin-top: 16px;">
+                    <button class="btn btn-quest" style="flex:1; margin:0; padding: 12px;" onclick="retryQuest()">もう1クエスト</button>
+                    <button class="btn btn-secondary" style="flex:1; margin:0; padding: 12px;" onclick="exitQuest()">フォルダへ戻る</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <div id="modal-cat-move" class="modal-overlay">
         <div class="modal-content" style="min-height: auto; border-radius: 15px;">
              <button class="btn btn-secondary" style="position: absolute; top: 15px; right: 15px; padding: 6px 14px; margin: 0; font-size: 0.85rem; border-radius: 8px;" onclick="closeModals()">戻る</button>            
@@ -264,7 +337,10 @@
                 <button class="btn btn-success" style="margin:0; padding: 10px 12px;" onclick="saveCategoryName()">保存</button>
                 <button class="btn btn-danger" style="margin:0; padding: 10px 12px;" onclick="resetCurrentCategory()">リセット</button>
             </div>
-            <button id="btn-modal-folder-rush" class="btn btn-rush" style="width:100%; margin: 0 0 12px 0; padding: 11px;" onclick="startFolderRush(activeEditCategory)">⚡ このフォルダで50秒ラッシュを開始</button>
+            <div style="display:flex; gap:6px; margin-bottom: 12px;">
+                <button id="btn-modal-folder-rush" class="btn btn-rush" style="flex:1; margin:0; padding: 10px 6px; font-size: 0.85rem;" onclick="startFolderRushFromEdit()">⚡ 50秒ラッシュ</button>
+                <button id="btn-modal-folder-quest" class="btn btn-quest" style="flex:1; margin:0; padding: 10px 6px; font-size: 0.85rem;" onclick="startFolderQuestFromEdit()">🧭 冒険クエスト</button>
+            </div>
 
             <div class="form-group" style="margin-top: 0;">
                 <h3 id="form-mode-title" style="margin: 0 0 5px 0; font-size: 1.1rem; color:#444;">新しい学習項目を追加</h3>
@@ -326,6 +402,8 @@
         import { canBuildChoices } from "./questionBuilder.js";
         import {
             RushGameLoop,
+            QuestGameLoop,
+            QUEST_DEFAULT_SIZE,
             getLogicalDateString,
             computeNextStreak
         } from "./gameLoop.js";
@@ -529,6 +607,7 @@
                 console.warn("userStatsの読み込みエラー（ローカル値を使用）:", e);
             }
             updateRushLaunchUI();
+            updateQuestLaunchUI();
         }
 
         async function saveUserStatsAfterRush(categoryKey, summary) {
@@ -806,6 +885,386 @@
             speakText(currentRushQuestion.audioText);
         }
 
+        function startFolderRushFromEdit() {
+            startFolderRush(activeEditCategory);
+        }
+
+        // Phase 3: 冒険クエスト状態とヘルパー
+        let questListeningEnabled = localStorage.getItem('quest_listening_enabled') !== 'false';
+        let currentQuestCategoryKey = null;
+        let currentQuestQuestion = null;
+        let currentQuestWord = null;
+        let questAudioTimerId = null;
+
+        function clearQuestAudioTimer() {
+            if (questAudioTimerId !== null) {
+                clearTimeout(questAudioTimerId);
+                questAudioTimerId = null;
+            }
+        }
+
+        function updateQuestListeningButtons() {
+            const label = questListeningEnabled ? '🔊 音声あり' : '🔇 音声オフ';
+            ['btn-quest-listening-toggle', 'btn-quest-view-audio-toggle'].forEach(id => {
+                const btn = document.getElementById(id);
+                if (!btn) return;
+                btn.textContent = label;
+                btn.classList.toggle('is-off', !questListeningEnabled);
+            });
+        }
+
+        function toggleQuestListening() {
+            questListeningEnabled = !questListeningEnabled;
+            localStorage.setItem('quest_listening_enabled', String(questListeningEnabled));
+            questLoop.setListeningEnabled(questListeningEnabled);
+            updateQuestListeningButtons();
+
+            if (!questListeningEnabled) {
+                clearQuestAudioTimer();
+                stopSpeech();
+                // 再生中のリスニング問題で詰まないよう、進行中のみ単語を表示して続行可能にする
+                if (currentQuestQuestion?.kind === 'listening_choice' && currentQuestWord) {
+                    document.getElementById('quest-listening-box').style.display = 'none';
+                    document.getElementById('quest-prompt-text').textContent = currentQuestWord.word;
+                    document.getElementById('quest-prompt-text').style.display = 'block';
+                    document.getElementById('quest-kind-label').textContent = '音声オフ切替 → 単語';
+                }
+            }
+            showBanner(
+                questListeningEnabled ? 'リスニング出題をオンにしました' : '音声オフ（リスニング出題を除外）にしました',
+                'success'
+            );
+        }
+
+        function updateQuestLaunchUI() {
+            updateQuestListeningButtons();
+            const btn = document.getElementById('btn-start-folder-quest');
+            const infoEl = document.getElementById('quest-launch-info');
+            if (!btn || !infoEl || !activeCategoryKey) return;
+
+            const folderWords = wordsData.filter(w => w.category === activeCategoryKey);
+            const playable = canBuildChoices(folderWords, wordsData, 'mix');
+            btn.disabled = !playable;
+
+            const clears = getLangStats(currentLang).questClears;
+            infoEl.textContent = playable
+                ? `クエストクリア: ${clears} 回`
+                : '※3語以上で解放';
+        }
+
+        function updateModalQuestButton() {
+            const modalBtn = document.getElementById('btn-modal-folder-quest');
+            if (!modalBtn) return;
+            const folderWords = wordsData.filter(w => w.category === activeEditCategory);
+            const playable = canBuildChoices(folderWords, wordsData, 'mix');
+            modalBtn.disabled = !playable;
+            modalBtn.textContent = playable ? '🧭 冒険クエスト' : '※3語以上必要';
+        }
+
+        async function saveUserStatsAfterQuest(summary) {
+            if (!currentUser) return;
+            if (!userStats) userStats = createDefaultUserStats();
+
+            const prevLang = getLangStats(currentLang);
+            const nextLang = {
+                ...prevLang,
+                questClears: prevLang.questClears + 1,
+                totalSessions: prevLang.totalSessions + 1
+            };
+            const logicalDate = getLogicalDateString();
+            const nextStats = {
+                totalBp: (Number(userStats.totalBp) || 0) + summary.bpEarned,
+                streakDays: computeNextStreak(userStats, logicalDate),
+                lastStudyDate: logicalDate,
+                byLang: {
+                    ...(userStats.byLang || {}),
+                    [currentLang]: nextLang
+                }
+            };
+            userStats = nextStats;
+
+            const lsKey = getUserStatsStorageKey();
+            if (lsKey) localStorage.setItem(lsKey, JSON.stringify(nextStats));
+
+            try {
+                await setDoc(doc(db, "userStats", currentUser.uid), {
+                    totalBp: nextStats.totalBp,
+                    streakDays: nextStats.streakDays,
+                    lastStudyDate: nextStats.lastStudyDate,
+                    byLang: {
+                        [currentLang]: nextLang
+                    },
+                    updatedAt: new Date()
+                }, { merge: true });
+            } catch (e) {
+                console.warn("quest userStatsのクラウド保存に失敗（ローカル保存済み）:", e);
+            }
+        }
+
+        const questLoop = new QuestGameLoop({
+            onRetryPhaseStart: ({ remaining }) => {
+                showBanner(`間違えた ${remaining} 問をリベンジ復習します`, 'error');
+            },
+            onQuestion: ({ question, word, phase, mainDoneCount, initialCount, retryRemaining }) => {
+                clearQuestAudioTimer();
+                stopSpeech();
+                currentQuestQuestion = question;
+                currentQuestWord = word;
+
+                const isRetryPhase = phase === 'RETRY';
+                const badge = document.getElementById('quest-phase-badge');
+                badge.textContent = isRetryPhase ? `リベンジ残り ${retryRemaining} 問` : 'クエスト進行中';
+                badge.classList.toggle('is-retry', isRetryPhase);
+
+                const fill = document.getElementById('quest-progress-bar-fill');
+                fill.classList.toggle('is-retry', isRetryPhase);
+
+                if (isRetryPhase) {
+                    document.getElementById('quest-progress-text').textContent = `復習フェーズ（残り ${retryRemaining} 問）`;
+                    fill.style.width = '100%';
+                } else {
+                    const step = Math.min(initialCount, mainDoneCount + 1);
+                    const pct = initialCount > 0 ? Math.round((mainDoneCount / initialCount) * 100) : 0;
+                    document.getElementById('quest-progress-text').textContent = `${step} / ${initialCount} 問`;
+                    fill.style.width = `${pct}%`;
+                }
+
+                const kindLabels = {
+                    choice_word_meaning: '単語 → 意味',
+                    choice_meaning_word: '意味 → 単語',
+                    listening_choice: 'リスニング → 意味'
+                };
+                document.getElementById('quest-kind-label').textContent =
+                    `${question.isRetry ? '[再挑戦] ' : ''}${kindLabels[question.kind] || ''}`;
+
+                const promptEl = document.getElementById('quest-prompt-text');
+                const listenBox = document.getElementById('quest-listening-box');
+                if (question.kind === 'listening_choice') {
+                    promptEl.style.display = 'none';
+                    promptEl.textContent = '';
+                    listenBox.style.display = 'flex';
+                    if (questListeningEnabled) {
+                        questAudioTimerId = setTimeout(() => {
+                            questAudioTimerId = null;
+                            if (currentQuestQuestion === question && questListeningEnabled) {
+                                speakText(question.audioText);
+                            }
+                        }, 80);
+                    }
+                } else {
+                    listenBox.style.display = 'none';
+                    promptEl.style.display = 'block';
+                    promptEl.textContent = question.prompt;
+                }
+
+                document.getElementById('quest-feedback-text').textContent = '';
+                document.getElementById('quest-next-wrap').style.display = 'none';
+
+                const choicesEl = document.getElementById('quest-choices');
+                choicesEl.innerHTML = '';
+                question.choices.forEach((choiceText, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'rush-choice-btn';
+                    btn.dataset.choiceIndex = String(idx);
+                    btn.textContent = choiceText;
+                    btn.onclick = () => questLoop.answer(idx);
+                    choicesEl.appendChild(btn);
+                });
+            },
+            onAnswerProcessed: ({ word, isCorrect, responseMs, isRetry }) => {
+                const patch = applyReviewResult(word, {
+                    isCorrect,
+                    mode: 'quest_choice',
+                    responseMs,
+                    isRetry,
+                    nowMs: Date.now()
+                });
+                Object.assign(word, patch);
+                dirtyWordUpdates.set(word.id, patch);
+                savePendingUpdates();
+            },
+            onFeedback: ({ choiceIndex, isCorrect, correctAnswer, word, question, requiresManualNext }) => {
+                clearQuestAudioTimer();
+                if (question.kind === 'listening_choice') {
+                    document.getElementById('quest-listening-box').style.display = 'none';
+                    const promptEl = document.getElementById('quest-prompt-text');
+                    promptEl.style.display = 'block';
+                    promptEl.textContent = word.word;
+                }
+
+                const fb = document.getElementById('quest-feedback-text');
+                if (isCorrect) {
+                    fb.style.color = '#28a745';
+                    fb.textContent = question.isRetry ? '⭕ リベンジ達成！' : '⭕ 正解！';
+                } else {
+                    fb.style.color = '#dc3545';
+                    fb.textContent = `❌ 不正解（${word.word}：${correctAnswer}）`;
+                }
+
+                document.querySelectorAll('#quest-choices .rush-choice-btn').forEach(btn => {
+                    btn.disabled = true;
+                    const idx = Number(btn.dataset.choiceIndex);
+                    if (btn.textContent === correctAnswer) {
+                        btn.classList.add('is-correct');
+                    } else if (!isCorrect && idx === choiceIndex) {
+                        btn.classList.add('is-wrong');
+                    }
+                });
+
+                document.getElementById('quest-next-wrap').style.display = requiresManualNext ? 'block' : 'none';
+            },
+            onFinish: async (summary) => {
+                clearQuestAudioTimer();
+                stopSpeech();
+                currentQuestQuestion = null;
+                currentQuestWord = null;
+
+                document.getElementById('quest-progress-bar-fill').style.width = '100%';
+                document.getElementById('quest-progress-bar-fill').classList.remove('is-retry');
+                document.getElementById('quest-phase-badge').textContent = 'クリア';
+                document.getElementById('quest-phase-badge').classList.remove('is-retry');
+                document.getElementById('quest-playing-panel').style.display = 'none';
+                document.getElementById('quest-result-panel').style.display = 'block';
+
+                const badgeEl = document.getElementById('quest-result-badge');
+                badgeEl.textContent = summary.isPerfect ? 'PERFECT CLEAR!' : 'QUEST CLEAR!';
+                badgeEl.classList.toggle('is-perfect', summary.isPerfect);
+
+                document.getElementById('quest-result-score').textContent =
+                    `${summary.firstTryCorrect} / ${summary.initialCount} 問`;
+
+                const statsEl = document.getElementById('quest-result-stats');
+                statsEl.innerHTML = '';
+                const tiles = [
+                    ['1発正答率', `${summary.accuracy}%`],
+                    ['総解答回数', `${summary.totalAttempts} 回`],
+                    ['リベンジ回数', `${summary.retryAttempts} 回`],
+                    ['平均解答時間', `${(summary.avgResponseMs / 1000).toFixed(2)} 秒`],
+                    ['獲得BP', `+${summary.bpEarned}`]
+                ];
+                tiles.forEach(([label, value]) => {
+                    const div = document.createElement('div');
+                    div.className = 'rush-stat-tile';
+                    const title = document.createTextNode(label);
+                    const strong = document.createElement('strong');
+                    strong.textContent = value;
+                    div.appendChild(title);
+                    div.appendChild(strong);
+                    statsEl.appendChild(div);
+                });
+
+                const mistakesWrap = document.getElementById('quest-result-mistakes-wrap');
+                const mistakesList = document.getElementById('quest-result-mistakes');
+                mistakesList.innerHTML = '';
+                if (summary.mistakes.length > 0) {
+                    mistakesWrap.style.display = 'block';
+                    summary.mistakes.forEach(item => {
+                        const row = document.createElement('div');
+                        row.className = 'rush-mistake-item';
+                        const wEl = document.createElement('strong');
+                        wEl.textContent = item.word;
+                        const sep = document.createTextNode(` ： ${item.meaning}`);
+                        row.appendChild(wEl);
+                        row.appendChild(sep);
+                        if (item.retryCleared) {
+                            const tag = document.createElement('span');
+                            tag.className = 'quest-mistake-tag';
+                            tag.textContent = '復習済';
+                            row.appendChild(tag);
+                        }
+                        mistakesList.appendChild(row);
+                    });
+                } else {
+                    mistakesWrap.style.display = 'none';
+                }
+
+                await flushDirtyWords();
+                await saveUserStatsAfterQuest(summary);
+                updateQuestLaunchUI();
+                renderFolders();
+            }
+        });
+
+        function startFolderQuest(categoryKey) {
+            if (!currentUser) {
+                showBanner("ログインが必要です", "error");
+                return;
+            }
+            const targetKey = categoryKey || activeCategoryKey;
+            if (!targetKey) {
+                showBanner("フォルダを選択してください", "error");
+                return;
+            }
+            const folderWords = wordsData.filter(w => w.category === targetKey);
+            if (folderWords.length === 0) {
+                showBanner("このフォルダに単語がありません", "error");
+                return;
+            }
+            if (!canBuildChoices(folderWords, wordsData, 'mix')) {
+                showBanner("クエストを開始するには同言語で重複しない項目が3語以上必要です", "error");
+                return;
+            }
+
+            currentQuestCategoryKey = targetKey;
+            activeCategoryKey = targetKey;
+            closeModals();
+            showView('quest-view');
+
+            document.getElementById('quest-folder-name').textContent = getCatName(targetKey);
+            updateQuestListeningButtons();
+            document.getElementById('quest-playing-panel').style.display = 'block';
+            document.getElementById('quest-result-panel').style.display = 'none';
+
+            questLoop.start({
+                targetPool: folderWords,
+                fallbackPool: wordsData,
+                maxQuestions: QUEST_DEFAULT_SIZE,
+                listeningEnabled: questListeningEnabled
+            });
+        }
+
+        function startFolderQuestFromEdit() {
+            startFolderQuest(activeEditCategory);
+        }
+
+        function advanceQuest() {
+            questLoop.advance();
+        }
+
+        async function abortQuest() {
+            clearQuestAudioTimer();
+            stopSpeech();
+            questLoop.abort();
+            currentQuestQuestion = null;
+            currentQuestWord = null;
+            await flushDirtyWords();
+            showView('main-view');
+            setQuizMode('category', currentQuestCategoryKey || activeCategoryKey);
+            renderFolders();
+        }
+
+        function retryQuest() {
+            if (currentQuestCategoryKey) {
+                startFolderQuest(currentQuestCategoryKey);
+            }
+        }
+
+        function exitQuest() {
+            clearQuestAudioTimer();
+            stopSpeech();
+            questLoop.abort();
+            currentQuestQuestion = null;
+            currentQuestWord = null;
+            showView('main-view');
+            setQuizMode('category', currentQuestCategoryKey || activeCategoryKey);
+            renderFolders();
+        }
+
+        function speakQuestPrompt() {
+            if (!currentQuestQuestion || !currentQuestQuestion.audioText) return;
+            speakText(currentQuestQuestion.audioText);
+        }
+
         const langSelect = document.getElementById('lang-select');
         if (langSelect) {
             Object.keys(LANGUAGES).forEach(key => {
@@ -831,7 +1290,10 @@
         await loadUserStats();
         await loadWords();
     } else {
+        clearQuestAudioTimer();
+        stopSpeech();
         rushLoop.abort();
+        questLoop.abort();
         currentUser = null;
         userStats = null;
         showView('login-view'); // ログインしていない場合はログイン画面を表示
@@ -856,11 +1318,15 @@
         
         async function logout() {
             try {
+                clearQuestAudioTimer();
+                stopSpeech();
                 rushLoop.abort();
+                questLoop.abort();
                 await flushDirtyWords();
                 await signOut(auth);
                 activeCategoryKey = null;
                 currentRushCategoryKey = null;
+                currentQuestCategoryKey = null;
                 userStats = null;
                 dirtyWordUpdates.clear();
                 showBanner("ログアウト完了しました", "success");
@@ -1027,6 +1493,7 @@ async function resetCurrentCategory() {
             }
 
             updateModalRushButton();
+            updateModalQuestButton();
             renderWordList();
         }
 
@@ -1113,6 +1580,7 @@ async function resetCurrentCategory() {
             renderFolders();
             if (document.getElementById('modal-cat-edit').style.display === 'flex') {
                 updateModalRushButton();
+                updateModalQuestButton();
                 renderWordList(); 
             }
         }
@@ -1225,6 +1693,12 @@ function speakText(textToSpeak) {
         window.speechSynthesis.speak(utr);
     } else {
         showBanner("音声読み上げ非対応ブラウザです", "error");
+    }
+}
+
+function stopSpeech() {
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
     }
 }
 
@@ -1563,7 +2037,10 @@ window.speakCard = speakCard;
         }
 
         async function handleLangChange(langKey) {
+            clearQuestAudioTimer();
+            stopSpeech();
             rushLoop.abort();
+            questLoop.abort();
             await flushDirtyWords();
             localStorage.setItem('selected_lang', langKey);
             window.location.reload();
@@ -1622,6 +2099,15 @@ window.speakCard = speakCard;
        window.retryRush = retryRush;
        window.exitRush = exitRush;
        window.speakRushPrompt = speakRushPrompt;
+       window.startFolderRushFromEdit = startFolderRushFromEdit;
+       window.startFolderQuest = startFolderQuest;
+       window.startFolderQuestFromEdit = startFolderQuestFromEdit;
+       window.toggleQuestListening = toggleQuestListening;
+       window.advanceQuest = advanceQuest;
+       window.abortQuest = abortQuest;
+       window.retryQuest = retryQuest;
+       window.exitQuest = exitQuest;
+       window.speakQuestPrompt = speakQuestPrompt;
         
         // ▼ カテゴリ学習用パラメータとヘルパー関数（フォルダ内5分類フィルタ）
         let activeCategoryKey = null;           // 選択中のカテゴリキー
@@ -1706,6 +2192,7 @@ window.speakCard = speakCard;
             // ==========================================
 
             updateRushLaunchUI();
+            updateQuestLaunchUI();
             updateChart();
             renderCard();
         }

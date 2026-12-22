@@ -116,3 +116,52 @@ export function buildChoiceQuestion(
         shownAt: 0
     };
 }
+
+export function buildQuestQuestion(
+    word,
+    { primaryPool = [], fallbackPool = [], listeningEnabled = true, isRetry = false, forceKind = null } = {}
+) {
+    const pool = fallbackPool.length > 0 ? fallbackPool : primaryPool;
+    const canMeaning = countDistinctValues(pool, 'meaning') >= 3;
+    const canWord = countDistinctValues(pool, 'word') >= 3;
+
+    const availableKinds = [];
+    if (canMeaning) availableKinds.push('choice_word_meaning');
+    if (canWord) availableKinds.push('choice_meaning_word');
+    if (listeningEnabled && canMeaning && String(word.word ?? '').trim()) {
+        availableKinds.push('listening_choice');
+    }
+    if (availableKinds.length === 0) return null;
+
+    const selectedKind = forceKind && availableKinds.includes(forceKind)
+        ? forceKind
+        : availableKinds[Math.floor(Math.random() * availableKinds.length)];
+
+    if (selectedKind === 'listening_choice') {
+        const correctAnswer = String(word.meaning ?? '').trim();
+        const audioText = String(word.word ?? '').trim();
+        if (!correctAnswer || !audioText) return null;
+
+        const distractors = pickDistractors(word, primaryPool, pool, 'meaning', 2);
+        if (distractors.length < 2) return null;
+
+        return {
+            wordId: word.id,
+            kind: 'listening_choice',
+            prompt: '',
+            audioText,
+            correctAnswer,
+            choices: shuffle([correctAnswer, ...distractors]),
+            isRetry,
+            shownAt: 0
+        };
+    }
+
+    const dir = selectedKind === 'choice_word_meaning' ? 'word_to_meaning' : 'meaning_to_word';
+    return buildChoiceQuestion(word, {
+        primaryPool,
+        fallbackPool: pool,
+        direction: dir,
+        isRetry
+    });
+}

@@ -1,6 +1,6 @@
 // sw.js
-// キャッシュネームのバージョンを v3 に上げることで、変更を強制適用します
-const CACHE_NAME = 'english-pro-cache-v5'; 
+// キャッシュネームのバージョンを v6 に上げることで、変更を強制適用します
+const CACHE_NAME = 'english-pro-cache-v6'; 
 const urlsToCache = [
     './',
     './index.html',

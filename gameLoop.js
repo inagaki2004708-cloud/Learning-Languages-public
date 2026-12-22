@@ -1,6 +1,6 @@
 // gameLoop.js
 import { getQuestionPriority } from './memoryEngine.js';
-import { buildChoiceQuestion } from './questionBuilder.js';
+import { buildChoiceQuestion, buildQuestQuestion } from './questionBuilder.js';
 
 export const RUSH_DURATION_MS = 50000;
 export const STAR_THRESHOLDS = [1500, 5000, 7500];
@@ -285,6 +285,256 @@ export class RushGameLoop {
             avgResponseMs,
             mistakes: Array.from(this.mistakeMap.values()),
             durationMs: this.durationMs,
+            bpEarned
+        });
+    }
+}
+
+export const QUEST_DEFAULT_SIZE = 8;
+const QUEST_CORRECT_FEEDBACK_MS = 450;
+
+export class QuestGameLoop {
+    constructor(callbacks = {}) {
+        this.callbacks = callbacks;
+        this.state = 'IDLE'; // IDLE | RUNNING | FEEDBACK | WAITING_NEXT | RESULT
+        this.targetPool = [];
+        this.fallbackPool = [];
+        this.listeningEnabled = true;
+
+        this.mainQueue = [];
+        this.retryQueue = [];
+        this.phase = 'MAIN'; // MAIN | RETRY
+
+        this.initialCount = 0;
+        this.mainDoneCount = 0;
+        this.firstTryCorrect = 0;
+        this.totalAttempts = 0;
+        this.retryAttempts = 0;
+        this.totalResponseMs = 0;
+        this.mistakeMap = new Map();
+
+        this.currentEntry = null;
+        this.currentQuestion = null;
+        this.feedbackTimerId = null;
+    }
+
+    start({ targetPool, fallbackPool = [], maxQuestions = QUEST_DEFAULT_SIZE, listeningEnabled = true }) {
+        this.abort();
+        this.targetPool = [...targetPool];
+        this.fallbackPool = fallbackPool.length > 0 ? [...fallbackPool] : [...targetPool];
+        this.listeningEnabled = Boolean(listeningEnabled);
+
+        const nowMs = Date.now();
+        const ranked = this.targetPool
+            .map(word => ({
+                word,
+                rank: getQuestionPriority(word, nowMs) + Math.random() * 12
+            }))
+            .sort((a, b) => b.rank - a.rank)
+            .slice(0, Math.max(1, Math.min(maxQuestions, this.targetPool.length)))
+            .map(item => item.word);
+
+        for (let i = ranked.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [ranked[i], ranked[j]] = [ranked[j], ranked[i]];
+        }
+
+        this.mainQueue = ranked.map(word => ({ word, isRetry: false, forceKind: null }));
+        this.retryQueue = [];
+        this.phase = 'MAIN';
+
+        this.initialCount = this.mainQueue.length;
+        this.mainDoneCount = 0;
+        this.firstTryCorrect = 0;
+        this.totalAttempts = 0;
+        this.retryAttempts = 0;
+        this.totalResponseMs = 0;
+        this.mistakeMap.clear();
+
+        this.state = 'RUNNING';
+        this._showNextQuestion();
+    }
+
+    setListeningEnabled(enabled) {
+        this.listeningEnabled = Boolean(enabled);
+    }
+
+    abort() {
+        if (this.feedbackTimerId !== null) {
+            clearTimeout(this.feedbackTimerId);
+            this.feedbackTimerId = null;
+        }
+        this.state = 'IDLE';
+        this.currentEntry = null;
+        this.currentQuestion = null;
+    }
+
+    _buildEntryQuestion(entry) {
+        return buildQuestQuestion(entry.word, {
+            primaryPool: this.targetPool,
+            fallbackPool: this.fallbackPool,
+            listeningEnabled: this.listeningEnabled,
+            isRetry: entry.isRetry,
+            forceKind: entry.forceKind
+        });
+    }
+
+    _showNextQuestion() {
+        if (this.state !== 'RUNNING') return;
+
+        while (true) {
+            if (this.mainQueue.length > 0) {
+                this.phase = 'MAIN';
+                const entry = this.mainQueue.shift();
+                const q = this._buildEntryQuestion(entry);
+                if (q) {
+                    this._present(entry, q);
+                    return;
+                }
+                this.initialCount = Math.max(0, this.initialCount - 1);
+                continue;
+            }
+
+            if (this.retryQueue.length > 0) {
+                const enteringRetry = this.phase !== 'RETRY';
+                this.phase = 'RETRY';
+                if (enteringRetry) {
+                    this.callbacks.onRetryPhaseStart?.({ remaining: this.retryQueue.length });
+                }
+                const entry = this.retryQueue.shift();
+                const q = this._buildEntryQuestion(entry);
+                if (q) {
+                    this._present(entry, q);
+                    return;
+                }
+                continue;
+            }
+
+            this._finish();
+            return;
+        }
+    }
+
+    _present(entry, question) {
+        question.shownAt = performance.now();
+        this.currentEntry = entry;
+        this.currentQuestion = question;
+
+        this.callbacks.onQuestion?.({
+            question,
+            word: entry.word,
+            phase: this.phase,
+            mainDoneCount: this.mainDoneCount,
+            initialCount: this.initialCount,
+            retryRemaining: this.retryQueue.length + (this.phase === 'RETRY' ? 1 : 0)
+        });
+    }
+
+    answer(choiceIndex) {
+        if (this.state !== 'RUNNING' || !this.currentQuestion || !this.currentEntry) return;
+
+        const q = this.currentQuestion;
+        const entry = this.currentEntry;
+        const selectedChoice = q.choices[choiceIndex];
+        if (selectedChoice === undefined) return;
+
+        const isCorrect = selectedChoice === q.correctAnswer;
+        const responseMs = Math.max(0, Math.round(performance.now() - q.shownAt));
+
+        this.totalAttempts += 1;
+        this.totalResponseMs += responseMs;
+        if (entry.isRetry) {
+            this.retryAttempts += 1;
+        } else {
+            this.mainDoneCount += 1;
+            if (isCorrect) this.firstTryCorrect += 1;
+        }
+
+        if (!isCorrect) {
+            if (!this.mistakeMap.has(q.wordId)) {
+                this.mistakeMap.set(q.wordId, {
+                    wordId: q.wordId,
+                    word: entry.word.word,
+                    meaning: entry.word.meaning,
+                    retryCleared: false
+                });
+            }
+            this.retryQueue.push({
+                word: entry.word,
+                isRetry: true,
+                forceKind: null
+            });
+        } else if (entry.isRetry && this.mistakeMap.has(q.wordId)) {
+            this.mistakeMap.get(q.wordId).retryCleared = true;
+        }
+
+        this.callbacks.onAnswerProcessed?.({
+            word: entry.word,
+            isCorrect,
+            responseMs,
+            isRetry: entry.isRetry
+        });
+
+        this.state = isCorrect ? 'FEEDBACK' : 'WAITING_NEXT';
+
+        this.callbacks.onFeedback?.({
+            choiceIndex,
+            isCorrect,
+            selectedChoice,
+            correctAnswer: q.correctAnswer,
+            word: entry.word,
+            question: q,
+            phase: this.phase,
+            retryQueueLength: this.retryQueue.length,
+            requiresManualNext: !isCorrect
+        });
+
+        if (isCorrect) {
+            this.feedbackTimerId = setTimeout(() => {
+                this.feedbackTimerId = null;
+                if (this.state !== 'FEEDBACK') return;
+                this.state = 'RUNNING';
+                this._showNextQuestion();
+            }, QUEST_CORRECT_FEEDBACK_MS);
+        }
+    }
+
+    advance() {
+        if (this.state !== 'WAITING_NEXT') return;
+        this.state = 'RUNNING';
+        this._showNextQuestion();
+    }
+
+    _finish() {
+        if (this.state === 'RESULT' || this.state === 'IDLE') return;
+        if (this.feedbackTimerId !== null) {
+            clearTimeout(this.feedbackTimerId);
+            this.feedbackTimerId = null;
+        }
+        this.state = 'RESULT';
+        this.currentEntry = null;
+        this.currentQuestion = null;
+
+        const accuracy = this.initialCount > 0
+            ? Math.round((this.firstTryCorrect / this.initialCount) * 100)
+            : 0;
+        const avgResponseMs = this.totalAttempts > 0
+            ? Math.round(this.totalResponseMs / this.totalAttempts)
+            : 0;
+        const isPerfect = this.initialCount > 0 && this.firstTryCorrect === this.initialCount;
+        const bpEarned = this.initialCount === 0
+            ? 0
+            : 10 + this.firstTryCorrect * 3 + (isPerfect ? 5 : 0);
+
+        this.callbacks.onFinish?.({
+            initialCount: this.initialCount,
+            firstTryCorrect: this.firstTryCorrect,
+            totalAttempts: this.totalAttempts,
+            retryAttempts: this.retryAttempts,
+            accuracy,
+            avgResponseMs,
+            isPerfect,
+            mistakes: Array.from(this.mistakeMap.values()),
             bpEarned
         });
     }

@@ -107,7 +107,7 @@
         .btn-google { background-color: #4285F4; color: white; border: none; padding: 12px 24px; font-size: 1rem; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 25px; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: var(--shadow-sm); }
         
         /* 学習項目カードのスタイル（可変長対応） */
-        .card-container { width: 100%; max-width: 400px; min-height: 240px; margin: 6px 0 14px 0; cursor: pointer; perspective: 1000px; }
+        .card-container { position: relative; width: 100%; max-width: 400px; min-height: 240px; margin: 6px 0 14px 0; cursor: pointer; perspective: 1000px; }
         .card-inner { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.5s; transform-style: preserve-3d; display: grid; }
         .card-container.flipped .card-inner { transform: rotateY(180deg); }
         
@@ -300,11 +300,50 @@
         .sync-status-badge.is-syncing { background: var(--primary-soft); color: var(--primary-text); }
         .sync-status-badge.is-pending { background: var(--warn-bg); color: var(--warn-text); }
         .sync-status-badge.is-offline { background: var(--danger-bg); color: var(--danger-text); }
+
+        /* Phase 2: ボトム判定トースト & Undoボタン */
+        .card-toast { position: fixed; bottom: calc(74px + env(safe-area-inset-bottom)); left: 50%; transform: translate(-50%, 14px); opacity: 0; pointer-events: none; z-index: 2900; display: inline-flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 7px 10px 7px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: bold; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.22); transition: opacity 0.18s ease, transform 0.18s ease; box-sizing: border-box; }
+        .card-toast.show { opacity: 1; transform: translate(-50%, 0); }
+        .card-toast.is-success { background-color: var(--success); }
+        .card-toast.is-error { background-color: var(--danger); }
+        .card-toast.is-neutral { background-color: #374151; }
+        body.dark-mode .card-toast.is-neutral { background-color: #334155; color: #f1f5f9; }
+        .card-toast-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .card-toast-undo { display: none; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.55); background: rgba(255,255,255,0.2); color: #fff; border-radius: 999px; padding: 3px 10px; font-size: 0.76rem; font-weight: bold; cursor: pointer; white-space: nowrap; flex-shrink: 0; pointer-events: none; }
+        .card-toast.show .card-toast-undo { pointer-events: auto; }
+        .card-toast-undo:active { background: rgba(255,255,255,0.35); }
+
+        /* Phase 2: 学習中コンテキストチップ */
+        .study-context-row { display: flex; justify-content: center; width: 100%; margin: 4px 0 2px 0; }
+        .study-context-chip { display: inline-flex; align-items: center; max-width: 100%; padding: 3px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: bold; background: var(--primary-soft); color: var(--primary-text); border: 1px solid var(--primary-border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-sizing: border-box; }
+        .study-context-chip.is-review { background: var(--warn-bg); color: var(--warn-text); border-color: transparent; }
+
+        /* Phase 2: 10枚=+5 BP 進捗ゲージ & 音声3分離バー */
+        .bp-gauge-box { width: 100%; margin-top: 12px; padding: 8px 10px; border-radius: 10px; background: var(--bg-surface); border: 1px solid var(--border-light); box-sizing: border-box; box-shadow: var(--shadow-sm); }
+        .bp-gauge-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.74rem; font-weight: bold; color: var(--text-sub); margin-bottom: 5px; gap: 6px; }
+        .bp-gauge-track { width: 100%; height: 6px; background: var(--bg-subtle); border-radius: 999px; overflow: hidden; }
+        .bp-gauge-fill { height: 100%; width: 0%; background: var(--primary); border-radius: 999px; transition: width 0.25s ease; }
+        .audio-settings-bar { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 8px; box-sizing: border-box; }
+        .audio-mini-btn { flex: 1; padding: 6px 4px; border-radius: 8px; border: 1px solid var(--btn-sec-border); background: var(--btn-sec-bg); color: var(--btn-sec-text); font-size: 0.72rem; font-weight: bold; cursor: pointer; white-space: nowrap; text-align: center; box-sizing: border-box; }
+        .audio-mini-btn.is-off { background: var(--bg-subtle); color: var(--text-muted); text-decoration: line-through; }
+        .speech-rate-select { padding: 6px 6px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-main); font-size: 0.74rem; font-weight: bold; flex-shrink: 0; }
+
+        /* Phase 2: スワイプ半透明ラベル */
+        .swipe-stamp { position: absolute; top: 18px; padding: 6px 14px; border-radius: 10px; font-size: 1.05rem; font-weight: bold; border: 3px solid; opacity: 0; pointer-events: none; z-index: 10; transition: opacity 0.08s ease, transform 0.1s ease; background: rgba(255,255,255,0.88); }
+        body.dark-mode .swipe-stamp { background: rgba(15,23,42,0.88); }
+        .swipe-stamp.is-right { left: 16px; color: var(--success); border-color: var(--success); transform: rotate(-10deg) scale(0.95); }
+        .swipe-stamp.is-left { right: 16px; color: var(--danger); border-color: var(--danger); transform: rotate(10deg) scale(0.95); }
+        .card-container.is-swipe-right .swipe-stamp.is-right { transform: rotate(-10deg) scale(1.04); }
+        .card-container.is-swipe-left .swipe-stamp.is-left { transform: rotate(10deg) scale(1.04); }
     </style>
 </head>
 <body>
 
     <div id="banner" class="banner"></div>
+    <div id="card-toast" class="card-toast" role="status" aria-live="polite">
+        <span id="card-toast-text" class="card-toast-text"></span>
+        <button type="button" id="card-toast-undo" class="card-toast-undo" onclick="undoLastCardStatus()">元に戻す</button>
+    </div>
 
     <section id="auth-loading-view" class="view-section" style="display: block;">
         <div class="auth-loading-box">
@@ -355,6 +394,10 @@
             </div>
             <!-- ▲ ここまで -->
 
+            <div id="study-context-row" class="study-context-row" style="display: none;">
+                <span id="study-context-chip" class="study-context-chip"></span>
+            </div>
+
             <div class="card-stage">
                 <div class="card-meta-header" id="card-meta-header">
                     <div class="card-meta-left">
@@ -375,6 +418,8 @@
               </div>
 
                 <div class="card-container" id="word-card" onclick="toggleAnswer()">
+                    <div id="swipe-stamp-right" class="swipe-stamp is-right" aria-hidden="true">○ 正解</div>
+                    <div id="swipe-stamp-left" class="swipe-stamp is-left" aria-hidden="true">× 不正解</div>
                     <div class="card-inner">
                         <div class="card-front">
                             <div class="word-text" id="card-front-text">読み込み中...</div>
@@ -401,6 +446,26 @@
                 <button type="button" class="btn btn-primary" id="btn-empty-back-all" style="width:100%; margin:0; padding: 12px;" onclick="setQuizMode('all')">全問題へ戻る</button>
                 <button type="button" class="btn btn-secondary" style="width:100%; margin:0; padding: 12px;" onclick="switchMainTab('folders')">フォルダから追加する</button>
             </div>
+
+            <div id="card-bp-gauge" class="bp-gauge-box">
+                <div class="bp-gauge-header">
+                    <span id="card-bp-label">🎯 10枚で +5 BP (0 / 10)</span>
+                    <span id="card-bp-remain" class="text-primary">あと10枚</span>
+                </div>
+                <div class="bp-gauge-track">
+                    <div id="card-bp-fill" class="bp-gauge-fill"></div>
+                </div>
+            </div>
+
+            <div class="audio-settings-bar" aria-label="音声・再生速度設定">
+                <button type="button" class="audio-mini-btn js-se-toggle" onclick="toggleSoundEffects()">🔔 効果音ON</button>
+                <button type="button" class="audio-mini-btn js-autospeak-toggle" onclick="toggleAutoSpeakCard()">🗣️ 自動OFF</button>
+                <select class="speech-rate-select js-speech-rate" aria-label="読み上げ速度" onchange="setSpeechRate(this.value)">
+                    <option value="0.75">0.75x</option>
+                    <option value="1">1.0x</option>
+                    <option value="1.2">1.2x</option>
+                </select>
+            </div>
         </div>
 
         <!-- 📁 タブ2: フォルダ & ゲーム起動 -->
@@ -415,7 +480,16 @@
                         <option value="meaning_to_word">意味 → 単語</option>
                         <option value="mix">ミックス</option>
                     </select>
-                    <button class="btn btn-audio-toggle" id="btn-quest-listening-toggle" style="margin:0; padding: 8px 10px; font-size: 0.78rem; white-space: nowrap;" onclick="toggleQuestListening()">🔊 音声あり</button>
+                    <select class="speech-rate-select js-speech-rate" aria-label="読み上げ速度" onchange="setSpeechRate(this.value)" style="padding: 8px 6px;">
+                        <option value="0.75">0.75x</option>
+                        <option value="1">1.0x</option>
+                        <option value="1.2">1.2x</option>
+                    </select>
+                </div>
+                <div class="audio-settings-bar" style="margin-top: 0;">
+                    <button type="button" class="audio-mini-btn js-se-toggle" onclick="toggleSoundEffects()">🔔 効果音ON</button>
+                    <button type="button" class="audio-mini-btn js-listening-toggle" id="btn-quest-listening-toggle" onclick="toggleQuestListening()">🎧 聴取ON</button>
+                    <button type="button" class="audio-mini-btn js-autospeak-toggle" onclick="toggleAutoSpeakCard()">🗣️ 自動OFF</button>
                 </div>
                 <div class="game-card-grid">
                     <button type="button" class="game-card-btn is-rush" id="btn-start-folder-rush" onclick="startFolderRush()">
@@ -1079,8 +1153,22 @@
             }
         }
 
+        function updateCardBpGauge() {
+            const labelEl = document.getElementById('card-bp-label');
+            const remainEl = document.getElementById('card-bp-remain');
+            const fillEl = document.getElementById('card-bp-fill');
+            if (!labelEl || !remainEl || !fillEl) return;
+            const counterKey = getCardBpCounterKey();
+            const rawCount = counterKey ? (Number(localStorage.getItem(counterKey)) || 0) : 0;
+            const count = Math.max(0, Math.min(9, rawCount));
+            const remain = 10 - count;
+            labelEl.textContent = `🎯 10枚で +5 BP (${count} / 10)`;
+            remainEl.textContent = `あと${remain}枚`;
+            fillEl.style.width = `${(count / 10) * 100}%`;
+        }
+
         function recordCardStudyProgress() {
-            if (!currentUser) return { bpEarned: 0 };
+            if (!currentUser) return { bpEarned: 0, statsChanged: false };
             if (!userStats) userStats = createDefaultUserStats();
 
             const logicalDate = getLogicalDateString();
@@ -1094,9 +1182,10 @@
                 bpEarned = 5;
             }
             if (counterKey) localStorage.setItem(counterKey, String(count));
+            updateCardBpGauge();
 
             const needStreakUpdate = userStats.lastStudyDate !== logicalDate;
-            if (!needStreakUpdate && bpEarned === 0) return { bpEarned: 0 };
+            if (!needStreakUpdate && bpEarned === 0) return { bpEarned: 0, statsChanged: false };
 
             const nextStats = {
                 ...userStats,
@@ -1108,7 +1197,7 @@
             };
             saveUserStatsLocal(nextStats);
             scheduleUserStatsSync(bpEarned > 0 ? 500 : 2500);
-            return { bpEarned };
+            return { bpEarned, statsChanged: true };
         }
 
         function getLangStats(langKey = currentLang) {
@@ -1391,11 +1480,11 @@
                 document.getElementById('rush-combo').textContent = combo;
                 const fb = document.getElementById('rush-feedback-text');
                 if (isCorrect) {
-                    if (questListeningEnabled) playCorrectSound(combo);
+                    if (soundEffectsEnabled) playCorrectSound(combo);
                     fb.style.color = 'var(--success)';
                     fb.textContent = `⭕ +${pointsEarned}点${combo >= 2 ? ` (${combo}コンボ!)` : ''}`;
                 } else {
-                    if (questListeningEnabled) playWrongSound();
+                    if (soundEffectsEnabled) playWrongSound();
                     fb.style.color = 'var(--danger)';
                     fb.textContent = `❌ 不正解（コンボリセット）`;
                 }
@@ -1486,7 +1575,8 @@
                 return;
             }
 
-            if (questListeningEnabled) unlockAudio();
+            if (soundEffectsEnabled) unlockAudio();
+            clearCardUndo();
             currentRushCategoryKey = targetKey;
             activeCategoryKey = targetKey;
             closeModals();
@@ -1507,11 +1597,15 @@
         }
 
         async function abortRush() {
+            const isPlaying = document.getElementById('rush-playing-panel')?.style.display !== 'none';
+            if (isPlaying && !confirm('50秒ラッシュを中断して戻りますか？\n（現在のスコア・進行状況は破棄されます。解答済みの記憶度は保存されます）')) {
+                return;
+            }
             rushLoop.abort();
             currentRushQuestion = null;
             await flushDirtyWords();
             showView('main-view');
-            setQuizMode('category', currentRushCategoryKey || getGameFolderKey());
+            setQuizMode('category', currentRushCategoryKey || getGameFolderKey(), { silent: true });
             switchMainTab('folders');
             renderFolders();
         }
@@ -1526,7 +1620,7 @@
             rushLoop.abort();
             currentRushQuestion = null;
             showView('main-view');
-            setQuizMode('category', currentRushCategoryKey || getGameFolderKey());
+            setQuizMode('category', currentRushCategoryKey || getGameFolderKey(), { silent: true });
             switchMainTab('folders');
             renderFolders();
         }
@@ -1540,8 +1634,15 @@
             startFolderRush(activeEditCategory);
         }
 
-        // Phase 3: 冒険クエスト状態とヘルパー
+        // Phase 2 & 3: 音声設定3分離・再生速度・冒険クエスト状態
+        let soundEffectsEnabled = localStorage.getItem('sound_effects_enabled') !== 'false';
         let questListeningEnabled = localStorage.getItem('quest_listening_enabled') !== 'false';
+        let autoSpeakCardEnabled = localStorage.getItem('auto_speak_card_enabled') === 'true';
+        const VALID_SPEECH_RATES = [0.75, 1, 1.2];
+        let speechRate = (() => {
+            const saved = Number(localStorage.getItem('speech_rate'));
+            return VALID_SPEECH_RATES.includes(saved) ? saved : 1;
+        })();
         let currentQuestCategoryKey = null;
         let currentQuestQuestion = null;
         let currentQuestWord = null;
@@ -1554,21 +1655,70 @@
             }
         }
 
-        function updateQuestListeningButtons() {
-            const label = questListeningEnabled ? '🔊 音声あり' : '🔇 音声オフ';
+        function updateAudioSettingsUI() {
+            document.querySelectorAll('.js-se-toggle').forEach(btn => {
+                btn.textContent = soundEffectsEnabled ? '🔔 効果音ON' : '🔕 効果音OFF';
+                btn.classList.toggle('is-off', !soundEffectsEnabled);
+            });
+            const listeningLabel = questListeningEnabled ? '🎧 聴取ON' : '🔇 聴取OFF';
             ['btn-quest-listening-toggle', 'btn-quest-view-audio-toggle'].forEach(id => {
                 const btn = document.getElementById(id);
                 if (!btn) return;
-                btn.textContent = label;
+                btn.textContent = listeningLabel;
                 btn.classList.toggle('is-off', !questListeningEnabled);
             });
+            document.querySelectorAll('.js-autospeak-toggle').forEach(btn => {
+                btn.textContent = autoSpeakCardEnabled ? '🗣️ 自動ON' : '🗣️ 自動OFF';
+                btn.classList.toggle('is-off', !autoSpeakCardEnabled);
+            });
+            document.querySelectorAll('.js-speech-rate').forEach(sel => {
+                sel.value = String(speechRate);
+            });
+        }
+
+        function updateQuestListeningButtons() {
+            updateAudioSettingsUI();
+        }
+
+        function toggleSoundEffects() {
+            soundEffectsEnabled = !soundEffectsEnabled;
+            localStorage.setItem('sound_effects_enabled', String(soundEffectsEnabled));
+            if (soundEffectsEnabled) unlockAudio();
+            updateAudioSettingsUI();
+            showBanner(
+                soundEffectsEnabled ? '効果音をオンにしました' : '効果音をオフにしました',
+                'success'
+            );
+        }
+
+        function toggleAutoSpeakCard() {
+            autoSpeakCardEnabled = !autoSpeakCardEnabled;
+            localStorage.setItem('auto_speak_card_enabled', String(autoSpeakCardEnabled));
+            updateAudioSettingsUI();
+            if (autoSpeakCardEnabled) {
+                const isFlipped = document.getElementById('word-card')?.classList.contains('flipped');
+                tryAutoSpeakCard(isFlipped ? 'back' : 'front');
+            } else {
+                stopSpeech();
+            }
+            showBanner(
+                autoSpeakCardEnabled ? 'カードの自動読み上げをオンにしました' : 'カードの自動読み上げをオフにしました',
+                'success'
+            );
+        }
+
+        function setSpeechRate(val) {
+            const num = Number(val);
+            speechRate = VALID_SPEECH_RATES.includes(num) ? num : 1;
+            localStorage.setItem('speech_rate', String(speechRate));
+            updateAudioSettingsUI();
         }
 
         function toggleQuestListening() {
             questListeningEnabled = !questListeningEnabled;
             localStorage.setItem('quest_listening_enabled', String(questListeningEnabled));
             questLoop.setListeningEnabled(questListeningEnabled);
-            updateQuestListeningButtons();
+            updateAudioSettingsUI();
 
             if (!questListeningEnabled) {
                 clearQuestAudioTimer();
@@ -1582,10 +1732,12 @@
                 }
             }
             showBanner(
-                questListeningEnabled ? 'リスニング出題をオンにしました' : '音声オフ（リスニング出題を除外）にしました',
+                questListeningEnabled ? 'リスニング出題をオンにしました' : 'リスニング出題をオフにしました（効果音は別設定）',
                 'success'
             );
         }
+
+        updateAudioSettingsUI();
 
         function updateQuestLaunchUI() {
             updateQuestListeningButtons();
@@ -1730,12 +1882,12 @@
 
                 const fb = document.getElementById('quest-feedback-text');
                 if (isCorrect) {
-                    if (questListeningEnabled) playCorrectSound(question.isRetry ? 2 : 1);
+                    if (soundEffectsEnabled) playCorrectSound(question.isRetry ? 2 : 1);
                     fb.style.color = 'var(--success)';
                     fb.textContent = question.isRetry ? '⭕ リベンジ達成！' : '⭕ 正解！';
                 } else {
+                    if (soundEffectsEnabled) playWrongSound();
                     if (questListeningEnabled) {
-                        playWrongSound();
                         const wordText = word.word;
                         setTimeout(() => {
                             if (currentQuestQuestion === question && questListeningEnabled) {
@@ -1852,6 +2004,7 @@
             }
 
             if (questListeningEnabled) unlockAudio();
+　　　　　　clearCardUndo();
             currentQuestCategoryKey = targetKey;
             activeCategoryKey = targetKey;
             closeModals();
@@ -1879,6 +2032,10 @@
         }
 
         async function abortQuest() {
+            const isPlaying = document.getElementById('quest-playing-panel')?.style.display !== 'none';
+            if (isPlaying && !confirm('冒険クエストを中断して戻りますか？\n（現在の進行状況は破棄されます。解答済みの記憶度は保存されます）')) {
+                return;
+            }
             clearQuestAudioTimer();
             stopSpeech();
             questLoop.abort();
@@ -1886,7 +2043,7 @@
             currentQuestWord = null;
             await flushDirtyWords();
             showView('main-view');
-            setQuizMode('category', currentQuestCategoryKey || getGameFolderKey());
+            setQuizMode('category', currentQuestCategoryKey || getGameFolderKey(), { silent: true });
             switchMainTab('folders');
             renderFolders();
         }
@@ -1904,7 +2061,7 @@
             currentQuestQuestion = null;
             currentQuestWord = null;
             showView('main-view');
-            setQuizMode('category', currentQuestCategoryKey || getGameFolderKey());
+            setQuizMode('category', currentQuestCategoryKey || getGameFolderKey(), { silent: true });
             switchMainTab('folders');
             renderFolders();
         }
@@ -2133,7 +2290,7 @@
             inputEl.readOnly = true;
 
             if (isCorrect) {
-                if (questListeningEnabled) playCorrectSound(1);
+                if (soundEffectsEnabled) playCorrectSound(1);
                 inputEl.className = 'spell-input is-correct';
                 fb.style.color = 'var(--success)';
                 if (isRetry) {
@@ -2153,8 +2310,8 @@
                     fb.textContent = '⭕ 正解！ (+15 BP)';
                 }
             } else {
-                if (questListeningEnabled) playWrongSound();
-                inputEl.className = 'spell-input is-wrong';
+                if (soundEffectsEnabled) playWrongSound();
+                inputEl.className = 'spell-input is-wrong';s
                 fb.style.color = 'var(--danger)';
                 if (!spellMistakeMap.has(spellCurrentWord.id)) {
                     spellMistakeMap.set(spellCurrentWord.id, {
@@ -2315,7 +2472,8 @@
                 return;
             }
 
-            if (questListeningEnabled) unlockAudio();
+            if (soundEffectsEnabled) unlockAudio();
+            clearCardUndo();
             resetSpellState();
             currentSpellCategoryKey = targetKey;
             activeCategoryKey = targetKey;
@@ -2339,10 +2497,14 @@
         }
 
         async function abortSpell() {
+            const isPlaying = spellPhase === 'MAIN' || spellPhase === 'RETRY';
+            if (isPlaying && !confirm('スペル入力を中断して戻りますか？\n（現在の進行状況は破棄されます。解答済みの記憶度は保存されます）')) {
+                return;
+            }
             resetSpellState();
             await flushDirtyWords();
             showView('main-view');
-            setQuizMode('category', currentSpellCategoryKey || getGameFolderKey());
+            setQuizMode('category', currentSpellCategoryKey || getGameFolderKey(), { silent: true });
             switchMainTab('folders');
             renderFolders();
         }
@@ -2356,7 +2518,7 @@
         function exitSpell() {
             resetSpellState();
             showView('main-view');
-            setQuizMode('category', currentSpellCategoryKey || getGameFolderKey());
+            setQuizMode('category', currentSpellCategoryKey || getGameFolderKey(), { silent: true });
             switchMainTab('folders');
             renderFolders();
         }
@@ -2409,6 +2571,7 @@
             if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
             if (userStatsSyncTimer) { clearTimeout(userStatsSyncTimer); userStatsSyncTimer = null; }
             dirtyWordUpdates.clear();
+            clearCardUndo();
         }
         lastAuthUid = user.uid;
         currentUser = user;
@@ -2426,6 +2589,8 @@
         await loadCategoryNames();
         await loadUserStats();
         await loadWords();
+        updateCardBpGauge();
+        updateAudioSettingsUI();
         updateSyncStatusUI();
     } else {
         clearQuestAudioTimer();
@@ -2444,8 +2609,10 @@
         activeGameFolderKey = null;
         activeEditCategory = 'cat_default';
         activeSheetCategory = null;
+        clearCardUndo();
         userStats = null;
         updateUserStatsHUD();
+        updateCardBpGauge();
         updateSyncStatusUI();
         showView('login-view'); // ログインしていない場合はログイン画面を表示
         wordsData = [];
@@ -2489,8 +2656,10 @@
                 currentRushCategoryKey = null;
                 currentQuestCategoryKey = null;
                 currentSpellCategoryKey = null;
+                clearCardUndo();
                 userStats = null;
                 updateUserStatsHUD();
+                updateCardBpGauge();
                 dirtyWordUpdates.clear();
                 updateSyncStatusUI();
                 showBanner("ログアウト完了しました", "success");
@@ -2543,6 +2712,7 @@
                 if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
                     customCatNames[targetCat] = newName;
                     renderFolders();
+                    updateStudyContextChip();
                 }
                 showBanner("カテゴリー名を変更しました", "success");
             } catch (e) {
@@ -2593,6 +2763,7 @@ async function resetCurrentCategory() {
                 }
 
                 showBanner("カテゴリーを初期化しました", "success");
+                clearCardUndo();
                 
                 // 4. 入力欄や画面表示を更新
                 document.getElementById('cat-edit-title').value = getCatName(activeEditCategory);
@@ -2600,6 +2771,7 @@ async function resetCurrentCategory() {
                 await loadWords();
                 renderFolders();
                 renderWordList();
+                updateStudyContextChip();
             } catch (e) {
                 console.error(e);
                 showBanner("初期化に失敗しました", "error");
@@ -2884,7 +3056,7 @@ async function resetCurrentCategory() {
                 activeGameFolderKey = catKeys.find(k => wordsData.some(w => w.category === k)) || 'cat_default';
             }
             
-            setQuizMode(currentMode);
+            setQuizMode(currentMode, null, { silent: true });
             renderFolders();
             if (document.getElementById('modal-cat-edit').style.display === 'flex') {
                 updateModalRushButton();
@@ -2896,6 +3068,12 @@ async function resetCurrentCategory() {
 
         let cardDirection = localStorage.getItem('card_direction') || 'word_to_meaning';
         let suppressNextCardClick = false;
+        let lastCardUndo = null;
+
+        function clearCardUndo() {
+            lastCardUndo = null;
+            hideCardToast();
+        }
 
         function updateCardDirectionButton() {
             const btn = document.getElementById('btn-card-dir-toggle');
@@ -2909,12 +3087,14 @@ async function resetCurrentCategory() {
             cardDirection = cardDirection === 'word_to_meaning' ? 'meaning_to_word' : 'word_to_meaning';
             localStorage.setItem('card_direction', cardDirection);
             updateCardDirectionButton();
-            renderCard();
+            renderCard({ autoSpeak: true });
         }
 
-        function renderCard() {
+        function renderCard(options = {}) {
             closeCardMenu();
             updateCardDirectionButton();
+            updateStudyContextChip();
+            updateCardBpGauge();
             const card = document.getElementById('word-card');
             card.classList.remove('flipped');
             
@@ -2965,6 +3145,10 @@ async function resetCurrentCategory() {
             document.getElementById('card-back-text').textContent = isReversed ? current.word : current.meaning;
             const backWordEl = document.getElementById('card-back-word');
             if (backWordEl) backWordEl.textContent = isReversed ? current.meaning : current.word;
+
+            if (options.autoSpeak) {
+                tryAutoSpeakCard('front');
+            }
         }
 
         function toggleAnswer() {
@@ -2975,13 +3159,15 @@ async function resetCurrentCategory() {
             closeCardMenu();
             if (quizWords.length === 0) return;
             const card = document.getElementById('word-card');
-            card.classList.toggle('flipped');
+            const isFlipped = card.classList.toggle('flipped');
+            tryAutoSpeakCard(isFlipped ? 'back' : 'front');
         }
 
         function setWordStatus(status) {
             if (quizWords.length === 0 || !currentUser) return;
             
             const current = quizWords[currentIndex];
+            const prevIndex = currentIndex;
             const nowMs = Date.now();
             const patch = applyReviewResult(current, {
                 isCorrect: status === 'correct',
@@ -2991,23 +3177,25 @@ async function resetCurrentCategory() {
                 nowMs
             });
 
+            const prevFields = {};
+            Object.keys(patch).forEach(k => {
+                prevFields[k] = current[k] === undefined ? null : current[k];
+            });
+            const counterKey = getCardBpCounterKey();
+            const prevCounterRaw = counterKey ? localStorage.getItem(counterKey) : null;
+            const prevUserStats = userStats ? JSON.parse(JSON.stringify(userStats)) : null;
+
             Object.assign(current, patch);
             dirtyWordUpdates.set(current.id, patch);
             savePendingUpdates();
             scheduleFlush(dirtyWordUpdates.size >= 5 ? 200 : 2500);
-            const { bpEarned } = recordCardStudyProgress();
+            const { bpEarned, statsChanged } = recordCardStudyProgress();
 
             updateChart();
             renderFolders();
             const newBucket = classifyWord(current, nowMs);
             const scoreDisplay = Math.round(computeEffectiveMemory(current, nowMs));
             const bpSuffix = bpEarned > 0 ? ` (+${bpEarned} BP!)` : '';
-            showBanner(
-                status === 'correct'
-                    ? `正解 ⭕ (${BUCKET_META[newBucket].label} / 記憶度${scoreDisplay}%)${bpSuffix}`
-                    : `不正解 ❌ (${BUCKET_META[newBucket].label} / 記憶度${scoreDisplay}%)${bpSuffix}`,
-                status === 'correct' ? "success" : "error"
-            );
 
             const removedFromReview = currentMode === 'review' && newBucket !== 'weak' && newBucket !== 'fading';
             const removedFromCatFilter =
@@ -3015,19 +3203,107 @@ async function resetCurrentCategory() {
                 currentCategorySubMode !== 'cat-all' &&
                 newBucket !== currentCategorySubMode;
 
+            lastCardUndo = {
+                uid: currentUser.uid,
+                lang: currentLang,
+                mode: currentMode,
+                categoryKey: activeCategoryKey,
+                subMode: currentCategorySubMode,
+                wordRef: current,
+                wordId: current.id,
+                prevFields,
+                prevIndex,
+                wasRemoved: removedFromReview || removedFromCatFilter,
+                counterKey,
+                prevCounterRaw,
+                statsChanged,
+                prevUserStats
+            };
+
             if (removedFromReview || removedFromCatFilter) {
                 quizWords.splice(currentIndex, 1);
                 if (currentIndex >= quizWords.length) currentIndex = 0;
-                renderCard();
+                renderCard({ autoSpeak: true });
             } else {
                 nextCard();
             }
+
+            showCardToast(
+                status === 'correct'
+                    ? `⭕ 正解 (${BUCKET_META[newBucket].label} ${scoreDisplay}%)${bpSuffix}`
+                    : `❌ 不正解 (${BUCKET_META[newBucket].label} ${scoreDisplay}%)${bpSuffix}`,
+                status === 'correct' ? 'success' : 'error',
+                { showUndo: true }
+            );
+        }
+
+        function undoLastCardStatus() {
+            if (!lastCardUndo || !currentUser) return;
+            const u = lastCardUndo;
+            lastCardUndo = null;
+            hideCardToast();
+
+            if (
+                u.uid !== currentUser.uid ||
+                u.lang !== currentLang ||
+                u.mode !== currentMode ||
+                u.categoryKey !== activeCategoryKey ||
+                u.subMode !== currentCategorySubMode
+            ) {
+                showBanner("画面状態が変わったため元に戻せませんでした", "error");
+                return;
+            }
+
+            const target = wordsData.find(w => w.id === u.wordId) || u.wordRef;
+            const revertPatch = { ...u.prevFields, updatedAt: new Date() };
+            Object.assign(target, revertPatch);
+
+            dirtyWordUpdates.set(target.id, revertPatch);
+            savePendingUpdates();
+            scheduleFlush(500);
+
+            if (u.counterKey) {
+                if (u.prevCounterRaw === null) {
+                    localStorage.removeItem(u.counterKey);
+                } else {
+                    localStorage.setItem(u.counterKey, u.prevCounterRaw);
+                }
+            }
+            if (u.statsChanged && u.prevUserStats) {
+                const revertedStats = {
+                    ...u.prevUserStats,
+                    updatedAt: Date.now(),
+                    pendingSync: true
+                };
+                saveUserStatsLocal(revertedStats);
+                scheduleUserStatsSync(500);
+            }
+
+            if (u.wasRemoved) {
+                const existingIdx = quizWords.findIndex(w => w.id === target.id);
+                if (existingIdx !== -1) {
+                    currentIndex = existingIdx;
+                } else {
+                    const insertAt = Math.min(Math.max(0, u.prevIndex), quizWords.length);
+                    quizWords.splice(insertAt, 0, target);
+                    currentIndex = insertAt;
+                }
+            } else {
+                const foundIdx = quizWords.findIndex(w => w.id === target.id);
+                currentIndex = foundIdx !== -1 ? foundIdx : Math.min(u.prevIndex, Math.max(0, quizWords.length - 1));
+            }
+
+            updateCardBpGauge();
+            updateChart();
+            renderFolders();
+            renderCard({ autoSpeak: true });
+            showCardToast("↩️ 直前の判定を元に戻しました", "neutral", { showUndo: false });
         }
 
         function nextCard() {
-            if (quizWords.length <= 1) { renderCard(); return; }
+            if (quizWords.length <= 1) { renderCard({ autoSpeak: true }); return; }
             currentIndex = (currentIndex + 1) % quizWords.length;
-            renderCard();
+            renderCard({ autoSpeak: true });
         }
 
          // テキスト内容から言語を自動判別して読み上げる共通関数
@@ -3041,6 +3317,7 @@ function speakText(textToSpeak) {
         window.speechSynthesis.cancel();
         const utr = new SpeechSynthesisUtterance(textToSpeak);
         utr.lang = targetLang;
+        utr.rate = speechRate;
         const voices = window.speechSynthesis.getVoices();
         if (voices.length > 0) {
             let selectedVoice = voices.find(voice => voice.lang === targetLang);
@@ -3071,6 +3348,16 @@ function speakCard(side) {
     const speakWord = (cardDirection === 'word_to_meaning') ? isFront : !isFront;
     const textToSpeak = speakWord ? current.word : current.meaning;
     speakText(textToSpeak);
+}
+
+function tryAutoSpeakCard(side = 'front') {
+    if (!autoSpeakCardEnabled || quizWords.length === 0) return;
+    const mainView = document.getElementById('main-view');
+    if (!mainView || mainView.style.display !== 'block') return;
+    if (activeMainTab !== 'study') return;
+    const modalOpen = Array.from(document.querySelectorAll('.modal-overlay')).some(m => m.style.display === 'flex');
+    if (modalOpen) return;
+    speakCard(side);
 }
 
 // グローバル関数として登録
@@ -3106,8 +3393,9 @@ window.speakCard = speakCard;
                 await flushDirtyWords();
                 await updateDoc(doc(db, langConfig.collectionSuffix, current.id), { word: wVal, meaning: mVal, updatedAt: new Date() });
                 showBanner("カードを更新しました", "success");
+                clearCardUndo();
                 closeQuickEdit();
-                await loadWords(); 
+                await loadWords();
             } catch (e) {
                 showBanner("更新に失敗しました", "error");
             }
@@ -3124,6 +3412,7 @@ window.speakCard = speakCard;
                 await flushDirtyWords();
                 await deleteDoc(doc(db, langConfig.collectionSuffix, current.id));
                 showBanner("カードを削除しました", "success");
+                clearCardUndo();
                 await loadWords();
             } catch(e) {
                 showBanner("削除処理に失敗しました", "error");
@@ -3166,6 +3455,7 @@ window.speakCard = speakCard;
                 await flushDirtyWords();
                 await updateDoc(doc(db, langConfig.collectionSuffix, current.id), { category: newCategoryKey, updatedAt: new Date() });
                 showBanner("新しいカテゴリに移動しました", "success");
+                clearCardUndo();
                 closeModals();
                 await loadWords(); 
             } catch (e) {
@@ -3267,6 +3557,7 @@ window.speakCard = speakCard;
                 await flushDirtyWords();
                 await deleteDoc(doc(db, langConfig.collectionSuffix, id));
                 showBanner("学習項目を削除しました", "success");
+                if (lastCardUndo?.wordId === id) clearCardUndo();
                 await loadWords();
             } catch (e) { showBanner("削除処理に失敗しました", "error"); }
         }
@@ -3414,9 +3705,9 @@ window.speakCard = speakCard;
         function startCardStudyFromSheet() {
             if (!activeSheetCategory) return;
             const key = activeSheetCategory;
-            setQuizMode('category', key);
-            switchMainTab('study');
             closeModals();
+            switchMainTab('study');
+            setQuizMode('category', key);
         }
 
         function startFolderRushFromSheet() {
@@ -3500,8 +3791,8 @@ window.speakCard = speakCard;
                         ? `${getCatName(key)} (${count}項目 / 要復習 ${dueCount})`
                         : `${getCatName(key)} (${count}項目)`;
                     btn.onclick = () => {
-                        setQuizMode('category', key);
                         closeModals();
+                        setQuizMode('category', key);
                     };
                     container.appendChild(btn);
                 }
@@ -3593,6 +3884,7 @@ window.speakCard = speakCard;
                 document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
                 closeCardMenu();
                 cancelEditMode();
+                clearCardUndo();
 
                 wordsData = [];
                 quizWords = [];
@@ -3615,6 +3907,8 @@ window.speakCard = speakCard;
                 const frontText = document.getElementById('card-front-text');
                 if (frontText) frontText.textContent = '読み込み中...';
                 showView('main-view');
+                updateStudyContextChip();
+                updateCardBpGauge();
                 updateUserStatsHUD();
                 updateSyncStatusUI();
 
@@ -3635,13 +3929,18 @@ window.speakCard = speakCard;
         function switchMainTab(tab) {
             activeMainTab = tab;
             closeCardMenu();
+            hideCardToast();
             ['study', 'folders', 'stats'].forEach(name => {
                 const panel = document.getElementById(`tab-panel-${name}`);
                 const btn = document.getElementById(`tab-btn-${name}`);
                 if (panel) panel.classList.toggle('is-active', name === tab);
                 if (btn) btn.classList.toggle('is-active', name === tab);
             });
-            if (tab === 'folders') {
+            if (tab === 'study') {
+                updateCardBpGauge();
+                updateStudyContextChip();
+                updateAudioSettingsUI();
+            } else if (tab === 'folders') {
                 renderGameFolderSelect();
                 updateRushLaunchUI();
                 updateQuestLaunchUI();
@@ -3666,6 +3965,7 @@ window.speakCard = speakCard;
 
         function showView(viewId) {
             closeCardMenu();
+            hideCardToast();
             document.querySelectorAll('.view-section').forEach(sec => sec.style.display = 'none');
             const target = document.getElementById(viewId);
             if (target) target.style.display = 'block';
@@ -3693,6 +3993,39 @@ window.speakCard = speakCard;
                     bannerTimer = null;
                 }, 3000);
             }
+        }
+
+        let cardToastTimer = null;
+
+        function hideCardToast() {
+            if (cardToastTimer) {
+                clearTimeout(cardToastTimer);
+                cardToastTimer = null;
+            }
+            const toast = document.getElementById('card-toast');
+            if (toast) toast.classList.remove('show');
+        }
+
+        function showCardToast(message, type = 'neutral', { showUndo = false, duration = 1500 } = {}) {
+            const toast = document.getElementById('card-toast');
+            const textEl = document.getElementById('card-toast-text');
+            const undoBtn = document.getElementById('card-toast-undo');
+            if (!toast || !textEl || !undoBtn) return;
+
+            if (cardToastTimer) {
+                clearTimeout(cardToastTimer);
+                cardToastTimer = null;
+            }
+
+            textEl.textContent = message;
+            undoBtn.style.display = showUndo ? 'inline-flex' : 'none';
+            toast.className = `card-toast is-${type} show`;
+
+            // 1200〜1500ms目安。Undoを押しやすくしたい場合は duration を 2200〜2500 に変更可
+            cardToastTimer = setTimeout(() => {
+                toast.classList.remove('show');
+                cardToastTimer = null;
+            }, duration);
         }
 
         function escapeHtml(str) { return (!str) ? '' : str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
@@ -3754,17 +4087,23 @@ window.speakCard = speakCard;
        window.toggleAllAiPreview = toggleAllAiPreview;
        window.confirmAiImport = confirmAiImport;
        window.toggleCardDirection = toggleCardDirection;
+       window.undoLastCardStatus = undoLastCardStatus;
+       window.toggleSoundEffects = toggleSoundEffects;
+       window.toggleAutoSpeakCard = toggleAutoSpeakCard;
+       window.setSpeechRate = setSpeechRate;
         
         // ▼ カテゴリ学習用パラメータとヘルパー関数（フォルダ内5分類フィルタ）
         let activeCategoryKey = null;           // 選択中のカテゴリキー
         let currentCategorySubMode = 'cat-all'; // 'cat-all' | 'weak' | 'fading' | 'shaky'
 
         function setCategorySubMode(subMode) {
+            clearCardUndo();
             currentCategorySubMode = subMode;
             updateCategorySubModeUI();
             applyCategoryFilter();
             currentIndex = 0;
-            renderCard();
+            updateStudyContextChip();
+            renderCard({ autoSpeak: true });
         }
 
         function updateCategorySubModeUI() {
@@ -3786,10 +4125,34 @@ window.speakCard = speakCard;
             const filtered = filterByBucket(baseCatWords, currentCategorySubMode);
             quizWords = currentCategorySubMode === 'cat-all' ? filtered : sortByPriority(filtered);
         }
-        // ▲ ここまで
 
-        function setQuizMode(mode, categoryKey = null) {
+        function updateStudyContextChip() {
+            const row = document.getElementById('study-context-row');
+            const chip = document.getElementById('study-context-chip');
+            if (!row || !chip) return;
+
+            if (currentMode === 'category' && activeCategoryKey) {
+                const subLabels = {
+                    'cat-all': '',
+                    'weak': ' ・ 苦手',
+                    'fading': ' ・ 忘れかけ',
+                    'shaky': ' ・ うろ覚え'
+                };
+                chip.textContent = `📁 ${getCatName(activeCategoryKey)}${subLabels[currentCategorySubMode] || ''}`;
+                chip.classList.remove('is-review');
+                row.style.display = 'flex';
+            } else if (currentMode === 'review') {
+                chip.textContent = '🔁 要復習（全フォルダ）';
+                chip.classList.add('is-review');
+                row.style.display = 'flex';
+            } else {
+                row.style.display = 'none';
+            }
+        }
+
+        function setQuizMode(mode, categoryKey = null, options = {}) {
             closeCardMenu();
+            clearCardUndo();
             currentMode = mode;
             
             // カテゴリ学習の時だけサブモードボタンを表示
@@ -3835,11 +4198,12 @@ window.speakCard = speakCard;
             }
             // ==========================================
 
+            updateStudyContextChip();
             updateRushLaunchUI();
             updateQuestLaunchUI();
             updateSpellLaunchUI();
             updateChart();
-            renderCard();
+            renderCard({ autoSpeak: !options.silent });
         }
         window.setQuizMode = setQuizMode;
 
@@ -3897,11 +4261,15 @@ window.speakCard = speakCard;
             const cardEl = document.getElementById('word-card');
             if (!cardEl) return;
             const innerEl = cardEl.querySelector('.card-inner');
+            const rightStamp = document.getElementById('swipe-stamp-right');
+            const leftStamp = document.getElementById('swipe-stamp-left');
+            const SWIPE_COMMIT_PX = 85;
             let startX = 0;
             let startY = 0;
             let dx = 0;
             let dy = 0;
             let tracking = false;
+            let lastVibrateSide = null;
 
             cardEl.addEventListener('touchstart', (e) => {
                 if (quizWords.length === 0 || e.touches.length !== 1) return;
@@ -3910,6 +4278,7 @@ window.speakCard = speakCard;
                 dx = 0;
                 dy = 0;
                 tracking = true;
+                lastVibrateSide = null;
             }, { passive: true });
 
             cardEl.addEventListener('touchmove', (e) => {
@@ -3923,15 +4292,35 @@ window.speakCard = speakCard;
                     if (innerEl) {
                         innerEl.style.transform = `translateX(${dx}px) rotate(${dx * 0.04}deg)${isFlipped ? ' rotateY(180deg)' : ''}`;
                     }
-                    cardEl.classList.toggle('is-swipe-right', dx >= 60);
-                    cardEl.classList.toggle('is-swipe-left', dx <= -60);
+                    const opacity = Math.min(0.95, (Math.abs(dx) - 10) / (SWIPE_COMMIT_PX - 10)).toFixed(2);
+                    if (rightStamp) rightStamp.style.opacity = dx > 0 ? opacity : '0';
+                    if (leftStamp) leftStamp.style.opacity = dx < 0 ? opacity : '0';
+
+                    const isRightCommit = dx >= SWIPE_COMMIT_PX && Math.abs(dx) > Math.abs(dy) * 1.4;
+                    const isLeftCommit = dx <= -SWIPE_COMMIT_PX && Math.abs(dx) > Math.abs(dy) * 1.4;
+                    cardEl.classList.toggle('is-swipe-right', isRightCommit);
+                    cardEl.classList.toggle('is-swipe-left', isLeftCommit);
+
+                    const nextSide = isRightCommit ? 'right' : isLeftCommit ? 'left' : null;
+                    if (nextSide && nextSide !== lastVibrateSide) {
+                        navigator.vibrate?.(15);
+                    }
+                    lastVibrateSide = nextSide;
+                } else {
+                    cardEl.classList.remove('is-swipe-right', 'is-swipe-left');
+                    if (rightStamp) rightStamp.style.opacity = '0';
+                    if (leftStamp) leftStamp.style.opacity = '0';
+                    lastVibrateSide = null;
                 }
             }, { passive: false });
 
             const resetSwipe = () => {
                 tracking = false;
+                lastVibrateSide = null;
                 cardEl.classList.remove('is-swiping', 'is-swipe-right', 'is-swipe-left');
                 if (innerEl) innerEl.style.transform = '';
+                if (rightStamp) rightStamp.style.opacity = '0';
+                if (leftStamp) leftStamp.style.opacity = '0';
                 dx = 0;
                 dy = 0;
             };
@@ -3941,7 +4330,7 @@ window.speakCard = speakCard;
                 const finalDx = dx;
                 const finalDy = dy;
                 resetSwipe();
-                if (Math.abs(finalDx) >= 85 && Math.abs(finalDx) > Math.abs(finalDy) * 1.4) {
+                if (Math.abs(finalDx) >= SWIPE_COMMIT_PX && Math.abs(finalDx) > Math.abs(finalDy) * 1.4) {
                     suppressNextCardClick = true;
                     setTimeout(() => { suppressNextCardClick = false; }, 350);
                     setWordStatus(finalDx > 0 ? 'correct' : 'wrong');

@@ -335,6 +335,30 @@
         .swipe-stamp.is-left { right: 16px; color: var(--danger); border-color: var(--danger); transform: rotate(10deg) scale(0.95); }
         .card-container.is-swipe-right .swipe-stamp.is-right { transform: rotate(-10deg) scale(1.04); }
         .card-container.is-swipe-left .swipe-stamp.is-left { transform: rotate(10deg) scale(1.04); }
+
+        /* Phase 3: 設定モーダル・検索/並べ替え・バックアップ・確認シート */
+        .settings-section { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow-sm); box-sizing: border-box; }
+        .settings-section-title { font-size: 0.85rem; font-weight: bold; color: var(--text-sub); margin: 0 0 10px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; }
+        .settings-row + .settings-row { border-top: 1px solid var(--border-light); margin-top: 4px; padding-top: 10px; }
+        .settings-row-label { font-size: 0.88rem; font-weight: bold; color: var(--text-main); }
+        .settings-text-input { width: 100%; padding: 10px 12px; box-sizing: border-box; border: 1px solid var(--border-color); border-radius: 8px; font-size: 0.9rem; background: var(--bg-surface); color: var(--text-main); }
+        .settings-btn-row { display: flex; gap: 6px; margin-top: 8px; }
+        .settings-btn-row .btn { flex: 1; margin: 0; padding: 9px 10px; font-size: 0.85rem; }
+        .settings-note { font-size: 0.75rem; color: var(--text-muted); margin: 6px 0 0 0; line-height: 1.4; }
+        .api-key-status { display: inline-flex; align-items: center; font-size: 0.72rem; font-weight: bold; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+        .api-key-status.is-saved { background: var(--success-bg); color: var(--success-text); }
+        .api-key-status.is-unset { background: var(--warn-bg); color: var(--warn-text); }
+        .search-toolbar { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 10px 0; width: 100%; box-sizing: border-box; }
+        .search-input-wrap { position: relative; display: flex; align-items: center; width: 100%; }
+        .search-input-wrap input { width: 100%; padding: 10px 34px 10px 12px; box-sizing: border-box; border: 1px solid var(--border-color); border-radius: 8px; font-size: 0.9rem; background: var(--bg-surface); color: var(--text-main); }
+        .search-clear-btn { position: absolute; right: 6px; width: 24px; height: 24px; border: none; border-radius: 50%; background: var(--bg-subtle); color: var(--text-sub); font-size: 0.95rem; font-weight: bold; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+        .search-filter-row { display: flex; gap: 6px; align-items: center; }
+        .search-filter-row select { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-main); font-size: 0.82rem; }
+        .word-item-cat-tag { display: inline-block; font-size: 0.7rem; padding: 1px 7px; border-radius: 999px; background: var(--primary-soft); color: var(--primary-text); border: 1px solid var(--primary-border); margin-top: 4px; font-weight: bold; }
+        .confirm-sheet-message { font-size: 0.92rem; color: var(--text-sub); line-height: 1.5; margin: 10px 0 16px 0; white-space: pre-line; }
+        .confirm-sheet-actions { display: flex; gap: 8px; }
+        .confirm-sheet-actions .btn { flex: 1; margin: 0; padding: 12px; }
     </style>
 </head>
 <body>
@@ -367,8 +391,7 @@
         <div class="nav-header">
             <select id="lang-select" class="lang-select-box" onchange="window.handleLangChange(this.value)"></select>
             <div class="nav-header-actions">
-                <button type="button" id="btn-theme-toggle" class="btn-theme-toggle" aria-label="ダークモード切替" onclick="toggleTheme()">🌙</button>
-                <button class="btn btn-secondary" onclick="logout()" style="padding: 6px 12px; font-size: 0.8rem; margin:0;">ログアウト</button>
+                <button type="button" id="btn-open-settings" class="btn btn-secondary" onclick="openSettingsModal()" style="padding: 6px 12px; font-size: 0.85rem; margin: 0;">⚙️ 設定</button>
             </div>
         </div>
         <div class="sync-status-row">
@@ -456,40 +479,17 @@
                     <div id="card-bp-fill" class="bp-gauge-fill"></div>
                 </div>
             </div>
-
-            <div class="audio-settings-bar" aria-label="音声・再生速度設定">
-                <button type="button" class="audio-mini-btn js-se-toggle" onclick="toggleSoundEffects()">🔔 効果音ON</button>
-                <button type="button" class="audio-mini-btn js-autospeak-toggle" onclick="toggleAutoSpeakCard()">🗣️ 自動OFF</button>
-                <select class="speech-rate-select js-speech-rate" aria-label="読み上げ速度" onchange="setSpeechRate(this.value)">
-                    <option value="0.75">0.75x</option>
-                    <option value="1">1.0x</option>
-                    <option value="1.2">1.2x</option>
-                </select>
-            </div>
-        </div>
+         </div>
 
         <!-- 📁 タブ2: フォルダ & ゲーム起動 -->
         <div id="tab-panel-folders" class="main-tab-panel">
             <div id="folder-rush-launch-bar" class="rush-launch-bar">
-                <div class="rush-launch-row">
-                    <select id="game-folder-select" class="rush-dir-select" onchange="handleGameFolderSelect(this.value)"></select>
-                </div>
                 <div class="rush-launch-row">
                     <select id="rush-direction-select" class="rush-dir-select" onchange="setRushDirection(this.value)">
                         <option value="word_to_meaning">単語 → 意味</option>
                         <option value="meaning_to_word">意味 → 単語</option>
                         <option value="mix">ミックス</option>
                     </select>
-                    <select class="speech-rate-select js-speech-rate" aria-label="読み上げ速度" onchange="setSpeechRate(this.value)" style="padding: 8px 6px;">
-                        <option value="0.75">0.75x</option>
-                        <option value="1">1.0x</option>
-                        <option value="1.2">1.2x</option>
-                    </select>
-                </div>
-                <div class="audio-settings-bar" style="margin-top: 0;">
-                    <button type="button" class="audio-mini-btn js-se-toggle" onclick="toggleSoundEffects()">🔔 効果音ON</button>
-                    <button type="button" class="audio-mini-btn js-listening-toggle" id="btn-quest-listening-toggle" onclick="toggleQuestListening()">🎧 聴取ON</button>
-                    <button type="button" class="audio-mini-btn js-autospeak-toggle" onclick="toggleAutoSpeakCard()">🗣️ 自動OFF</button>
                 </div>
                 <div class="game-card-grid">
                     <button type="button" class="game-card-btn is-rush" id="btn-start-folder-rush" onclick="startFolderRush()">
@@ -510,7 +510,8 @@
                 </div>
             </div>
 
-            <h3 class="text-sub" style="margin: 12px 0 4px 0; font-size: 1.05rem; text-align: center;">カテゴリー一覧</h3>
+            <button type="button" class="btn btn-secondary" style="width: 100%; margin: 4px 0 10px 0; padding: 10px; font-size: 0.88rem;" onclick="openGlobalWordSearch()">🔍 全カテゴリから単語を検索・並べ替え・移動</button>
+            <h3 class="text-sub" style="margin: 4px 0 4px 0; font-size: 1.05rem; text-align: center;">カテゴリー一覧</h3>
             <p class="text-muted" style="text-align:center; font-size: 0.78rem; margin-top: 0;">タップして学習・ゲーム・編集を選択</p>
             <div id="folder-grid" class="folder-grid"></div>
             <div id="empty-folder-section" style="width: 100%; margin-top: 10px;"></div>
@@ -754,16 +755,16 @@
         </div>
     </div>
 
-    <div id="modal-cat-move" class="modal-overlay">
+    <div id="modal-cat-move" class="modal-overlay" style="z-index: 2550;" onclick="if (event.target === this) closeMoveCategoryModal();">
         <div class="modal-content" style="min-height: auto; border-radius: 15px;">
-            <button class="btn btn-secondary" style="position: absolute; top: 15px; right: 15px; padding: 6px 14px; margin: 0; font-size: 0.85rem; border-radius: 8px;" onclick="closeModals()">戻る</button>
+            <button class="btn btn-secondary" style="position: absolute; top: 15px; right: 15px; padding: 6px 14px; margin: 0; font-size: 0.85rem; border-radius: 8px;" onclick="closeMoveCategoryModal()">戻る</button>
             <h2 class="text-main" style="margin-top: 30px; text-align: center; font-size: 1.2rem;">移動先のカテゴリを選択</h2>
             <p class="text-muted" style="text-align: center; font-size: 0.85rem;">※選択すると現在のカテゴリから移動します</p>
             <div id="modal-move-cat-list" style="margin-top: 15px; max-height: 300px; overflow-y: auto;"></div>
         </div>
     </div>
 
-    <div id="modal-cat-select" class="modal-overlay">
+    <div id="modal-cat-select" class="modal-overlay" onclick="if (event.target === this) closeModals();">
         <div class="modal-content" style="min-height: auto; border-radius: 15px;">
             <button class="close-btn" onclick="closeModals()">×</button>
             <h2 class="text-main" style="margin-top: 0; text-align: center; font-size: 1.3rem;">学習するカテゴリを選択</h2>
@@ -772,7 +773,7 @@
         </div>
     </div>
 
-    <div id="modal-cat-edit" class="modal-overlay">
+    <div id="modal-cat-edit" class="modal-overlay" style="z-index: 2100;" onclick="if (event.target === this) closeModals();">
         <div class="modal-content">
             <button class="close-btn" onclick="closeModals()">×</button>
             
@@ -801,20 +802,33 @@
                 <h3 class="text-primary" style="margin: 0 0 5px 0; font-size: 1.1rem;">🤖 画像・PDFから自動生成</h3>
                 <p class="text-sub" style="font-size: 0.8rem; margin-bottom: 10px;">教科書や資料の画像・PDFを選ぶと、AIが単語と主な意味（2〜3つ）を自動抽出します。</p>
                 
-                <div style="margin-bottom: 8px;">
-                    <button type="button" class="btn btn-secondary" onclick="toggleApiKeyInput()" style="padding: 4px 10px; font-size: 0.75rem; margin: 0 0 5px 0;">⚙️ APIキー設定・変更</button>
-                    <input type="password" id="gemini-api-key" placeholder="Gemini APIキーを入力" style="display: none; width: 100%; box-sizing: border-box; margin-bottom: 8px; font-size: 0.9rem; padding: 10px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
+                    <span id="ai-box-key-status" class="api-key-status is-unset">未設定</span>
+                    <button type="button" class="btn btn-secondary" onclick="openSettingsModal({ focusApiKey: true })" style="padding: 4px 10px; font-size: 0.75rem; margin: 0;">⚙️ 設定で管理</button>
                 </div>
 
                 <input type="file" id="ai-file-input" accept="image/*, application/pdf" style="display: none;" onchange="handleAiFileSelected(event)">
                 <button class="btn btn-primary" style="width: 100%; margin: 0;" onclick="document.getElementById('ai-file-input').click()">📁 ファイルを選択して自動作成</button>
                 <div id="ai-loading" class="text-primary" style="display: none; text-align: center; margin-top: 10px; font-weight: bold;">解析中... ⏳ しばらくお待ちください</div>
             </div>
+            <div class="search-toolbar">
+                <div class="search-input-wrap">
+                    <input type="text" id="cat-word-search-input" placeholder="このカテゴリ内を検索..." oninput="renderWordList()">
+                    <button type="button" class="search-clear-btn" aria-label="検索をクリア" onclick="clearCatWordSearch()">×</button>
+                </div>
+                <div class="search-filter-row">
+                    <select id="cat-word-sort-select" aria-label="並べ替え" onchange="renderWordList()">
+                        <option value="newest">新しい順</option>
+                        <option value="memory_asc">記憶度が低い順</option>
+                        <option value="alpha">アルファベット順</option>
+                    </select>
+                </div>
+            </div>
             <div class="word-list" id="modal-word-list-container"></div>
         </div>
     </div>
 
-    <div id="quick-edit-modal" class="modal-overlay" style="z-index: 2500;">
+    <div id="quick-edit-modal" class="modal-overlay" style="z-index: 2500;" onclick="if (event.target === this) closeQuickEdit();">
         <div class="modal-content" style="min-height: auto; border-radius: 15px;">
             <button class="close-btn" onclick="closeQuickEdit()">×</button>
             <form id="quick-edit-form" class="form-group" style="margin-top: 0; box-shadow: none;" onsubmit="event.preventDefault(); saveQuickEdit();">
@@ -826,7 +840,7 @@
         </div>
     </div>
 
-    <div id="modal-ai-preview" class="modal-overlay" style="z-index: 2600;">
+    <div id="modal-ai-preview" class="modal-overlay" style="z-index: 2600;" onclick="if (event.target === this) cancelAiPreview();">
         <div class="modal-content">
             <button class="close-btn" onclick="cancelAiPreview()">×</button>
             <h2 class="text-main" style="margin: 0 0 6px 0; font-size: 1.2rem;">抽出結果の確認</h2>
@@ -839,6 +853,112 @@
             <div style="display:flex; gap:8px; margin-top:12px;">
                 <button type="button" class="btn btn-secondary" style="flex:1; margin:0;" onclick="cancelAiPreview()">キャンセル</button>
                 <button type="button" id="btn-confirm-ai-import" class="btn btn-primary" style="flex:2; margin:0;" onclick="confirmAiImport()">選択した項目を登録</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phase 3: 設定モーダル -->
+    <div id="modal-settings" class="modal-overlay" style="z-index: 2200;" onclick="if (event.target === this) closeSettingsModal();">
+        <div class="modal-content">
+            <button class="close-btn" onclick="closeSettingsModal()">×</button>
+            <h2 class="text-main" style="margin: 0 0 12px 0; font-size: 1.25rem;">⚙️ 設定</h2>
+
+            <div class="settings-section">
+                <div class="settings-section-title">表示テーマ</div>
+                <button type="button" id="btn-theme-toggle" class="btn btn-secondary js-theme-toggle" style="width: 100%; margin: 0; padding: 10px;" onclick="toggleTheme()">🌙 ダークモードに切替</button>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-section-title">音声・読み上げ設定</div>
+                <div class="audio-settings-bar" style="margin-top: 0;">
+                    <button type="button" class="audio-mini-btn js-se-toggle" onclick="toggleSoundEffects()">🔔 効果音ON</button>
+                    <button type="button" class="audio-mini-btn js-listening-toggle" id="btn-quest-listening-toggle" onclick="toggleQuestListening()">🎧 聴取ON</button>
+                    <button type="button" class="audio-mini-btn js-autospeak-toggle" onclick="toggleAutoSpeakCard()">🗣️ 自動OFF</button>
+                </div>
+                <div class="settings-row" style="margin-top: 8px; border-top: 1px solid var(--border-light); padding-top: 10px;">
+                    <span class="settings-row-label">読み上げ速度</span>
+                    <select class="speech-rate-select js-speech-rate" aria-label="読み上げ速度" onchange="setSpeechRate(this.value)">
+                        <option value="0.75">0.75x</option>
+                        <option value="1">1.0x</option>
+                        <option value="1.2">1.2x</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="settings-section" id="settings-api-key-section">
+                <div class="settings-section-title">
+                    <span>Gemini APIキー</span>
+                    <span id="settings-api-key-status" class="api-key-status is-unset">未設定</span>
+                </div>
+                <form onsubmit="event.preventDefault(); saveApiKeyFromSettings();">
+                    <input type="password" id="settings-gemini-api-key" class="settings-text-input" placeholder="Gemini APIキーを入力" autocomplete="off">
+                    <div class="settings-btn-row">
+                        <button type="submit" class="btn btn-primary">保存</button>
+                        <button type="button" id="btn-delete-api-key" class="btn btn-secondary text-danger" onclick="deleteApiKeyFromSettings()">削除</button>
+                    </div>
+                </form>
+                <p class="settings-note">※画像・PDFからの自動単語抽出に使用します（この端末のブラウザにのみ保存されます）。</p>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-section-title">データ管理（現在の言語）</div>
+                <div class="settings-btn-row" style="margin-top: 0;">
+                    <button type="button" class="btn btn-secondary" onclick="exportWordsAsJson()">⬇️ JSON書出</button>
+                    <button type="button" class="btn btn-secondary" onclick="exportWordsAsCsv()">⬇️ CSV書出</button>
+                </div>
+                <div class="settings-row" style="margin-top: 10px; border-top: 1px solid var(--border-light); padding-top: 10px;">
+                    <span class="settings-row-label" style="font-size: 0.82rem;">カテゴリ未指定時の取込先</span>
+                    <select id="import-target-category" class="rush-dir-select" style="max-width: 170px;"></select>
+                </div>
+                <input type="file" id="data-import-input" accept=".json,.csv,application/json,text/csv" style="display: none;" onchange="handleDataImportSelected(event)">
+                <button type="button" class="btn btn-primary" style="width: 100%; margin: 8px 0 0 0; padding: 10px; font-size: 0.88rem;" onclick="document.getElementById('data-import-input').click()">⬆️ JSON / CSV を一括読込</button>
+                <p class="settings-note">※CSVは <code>word,meaning,category,categoryName</code>（UTF-8 BOM付）で出力されます。同一カテゴリ内の重複単語は自動でスキップします。</p>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-section-title">アカウント</div>
+                <div id="settings-user-email" class="text-muted" style="font-size: 0.82rem; margin-bottom: 10px; word-break: break-all;"></div>
+                <button type="button" class="btn btn-danger" style="width: 100%; margin: 0; padding: 11px;" onclick="logout()">ログアウト</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phase 3: 全カテゴリ横断検索モーダル -->
+    <div id="modal-word-search" class="modal-overlay" style="z-index: 2150;" onclick="if (event.target === this) closeGlobalWordSearch();">
+        <div class="modal-content">
+            <button class="close-btn" onclick="closeGlobalWordSearch()">×</button>
+            <h2 class="text-main" style="margin: 0 0 8px 0; font-size: 1.2rem;">🔍 全カテゴリ単語検索</h2>
+            <div class="search-toolbar">
+                <div class="search-input-wrap">
+                    <input type="text" id="global-word-search-input" placeholder="単語・意味で検索..." oninput="renderGlobalWordSearch()">
+                    <button type="button" class="search-clear-btn" aria-label="検索をクリア" onclick="clearGlobalWordSearch()">×</button>
+                </div>
+                <div class="search-filter-row">
+                    <select id="global-word-cat-filter" aria-label="カテゴリで絞り込み" onchange="renderGlobalWordSearch()"></select>
+                    <select id="global-word-sort-select" aria-label="並べ替え" onchange="renderGlobalWordSearch()">
+                        <option value="newest">新しい順</option>
+                        <option value="memory_asc">記憶度が低い順</option>
+                        <option value="alpha">アルファベット順</option>
+                    </select>
+                </div>
+            </div>
+            <div id="global-word-search-count" class="text-muted" style="font-size: 0.78rem; margin-bottom: 6px;"></div>
+            <div class="word-list" id="global-word-search-list" style="margin-top: 0; flex: 1;"></div>
+        </div>
+    </div>
+
+    <!-- Phase 3: カスタム確認シート -->
+    <div id="modal-confirm" class="modal-overlay bottom-sheet-overlay" style="z-index: 3200;" onclick="if (event.target === this) resolveConfirmSheet(false);">
+        <div class="bottom-sheet-content">
+            <div class="sheet-handle"></div>
+            <div class="sheet-header">
+                <h2 id="confirm-sheet-title" class="sheet-title">確認</h2>
+                <button type="button" class="sheet-close-btn" aria-label="閉じる" onclick="resolveConfirmSheet(false)">×</button>
+            </div>
+            <p id="confirm-sheet-message" class="confirm-sheet-message"></p>
+            <div class="confirm-sheet-actions">
+                <button type="button" id="confirm-sheet-cancel-btn" class="btn btn-secondary" onclick="resolveConfirmSheet(false)">キャンセル</button>
+                <button type="button" id="confirm-sheet-ok-btn" class="btn btn-danger" onclick="resolveConfirmSheet(true)">実行する</button>
             </div>
         </div>
     </div>
@@ -1598,8 +1718,14 @@
 
         async function abortRush() {
             const isPlaying = document.getElementById('rush-playing-panel')?.style.display !== 'none';
-            if (isPlaying && !confirm('50秒ラッシュを中断して戻りますか？\n（現在のスコア・進行状況は破棄されます。解答済みの記憶度は保存されます）')) {
-                return;
+            if (isPlaying) {
+                const ok = await showConfirmSheet({
+                    title: '50秒ラッシュを中断',
+                    message: '現在のスコア・進行状況は破棄されます。\n解答済みの記憶度は保存されます。中断しますか？',
+                    confirmText: '中断して戻る',
+                    isDanger: true
+                });
+                if (!ok) return;
             }
             rushLoop.abort();
             currentRushQuestion = null;
@@ -2033,8 +2159,14 @@
 
         async function abortQuest() {
             const isPlaying = document.getElementById('quest-playing-panel')?.style.display !== 'none';
-            if (isPlaying && !confirm('冒険クエストを中断して戻りますか？\n（現在の進行状況は破棄されます。解答済みの記憶度は保存されます）')) {
-                return;
+            if (isPlaying) {
+                const ok = await showConfirmSheet({
+                    title: '冒険クエストを中断',
+                    message: '現在の進行状況は破棄されます。\n解答済みの記憶度は保存されます。中断しますか？',
+                    confirmText: '中断して戻る',
+                    isDanger: true
+                });
+                if (!ok) return;
             }
             clearQuestAudioTimer();
             stopSpeech();
@@ -2498,8 +2630,14 @@
 
         async function abortSpell() {
             const isPlaying = spellPhase === 'MAIN' || spellPhase === 'RETRY';
-            if (isPlaying && !confirm('スペル入力を中断して戻りますか？\n（現在の進行状況は破棄されます。解答済みの記憶度は保存されます）')) {
-                return;
+            if (isPlaying) {
+                const ok = await showConfirmSheet({
+                    title: 'スペル入力を中断',
+                    message: '現在の進行状況は破棄されます。\n解答済みの記憶度は保存されます。中断しますか？',
+                    confirmText: '中断して戻る',
+                    isDanger: true
+                });
+                if (!ok) return;
             }
             resetSpellState();
             await flushDirtyWords();
@@ -2535,11 +2673,10 @@
             if (themeMeta) {
                 themeMeta.setAttribute('content', isDark ? '#0f172a' : '#f4f6f8');
             }
-            const btn = document.getElementById('btn-theme-toggle');
-            if (btn) {
-                btn.textContent = isDark ? '☀️' : '🌙';
+            document.querySelectorAll('.js-theme-toggle').forEach(btn => {
+                btn.textContent = isDark ? '☀️ ライトモードに切替' : '🌙 ダークモードに切替';
                 btn.setAttribute('aria-label', isDark ? 'ライトモードに切替' : 'ダークモードに切替');
-            }
+            });
         }
 
         function toggleTheme() {
@@ -2575,6 +2712,7 @@
         }
         lastAuthUid = user.uid;
         currentUser = user;
+        dismissPendingConfirmSheet();
         document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
         customCatNames = {};
         activeEditCategory = 'cat_default';
@@ -2591,6 +2729,7 @@
         await loadWords();
         updateCardBpGauge();
         updateAudioSettingsUI();
+        updateApiKeyStatusUI();
         updateSyncStatusUI();
     } else {
         clearQuestAudioTimer();
@@ -2602,6 +2741,7 @@
         if (userStatsSyncTimer) { clearTimeout(userStatsSyncTimer); userStatsSyncTimer = null; }
         dirtyWordUpdates.clear();
         lastAuthUid = null;
+        dismissPendingConfirmSheet();
         document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
         currentUser = null;
         customCatNames = {};
@@ -2635,6 +2775,15 @@
         }
         
         async function logout() {
+            if (!currentUser) return;
+            const ok = await showConfirmSheet({
+                title: 'ログアウト',
+                message: '未送信の学習データがある場合は先にクラウドへ同期します。\nログアウトしますか？',
+                confirmText: 'ログアウト',
+                isDanger: true
+            });
+            if (!ok) return;
+
             try {
                 clearQuestAudioTimer();
                 stopSpeech();
@@ -2647,6 +2796,7 @@
                 await flushDirtyWords();
                 await flushUserStats();
                 await signOut(auth);
+                dismissPendingConfirmSheet();
                 document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
                 customCatNames = {};
                 activeCategoryKey = null;
@@ -2724,10 +2874,14 @@ async function resetCurrentCategory() {
             if (!currentUser) { showBanner("ログインが必要です", "error"); return; }
             
             const catName = getCatName(activeEditCategory);
-            // 1. 初期化前の確認ダイアログを表示
-            if (!confirm(`「${catName}」のカテゴリー名と、登録されているすべての学習項目を初期化（削除）しますか？この操作は元に戻せません。`)) {
-                return;
-            }
+            // 1. 初期化前の確認シートを表示
+            const ok = await showConfirmSheet({
+                title: 'カテゴリーを初期化',
+                message: `「${catName}」のカテゴリー名と、登録されているすべての学習項目を削除します。\nこの操作は元に戻せません。`,
+                confirmText: '初期化する',
+                isDanger: true
+            });
+            if (!ok) return;
 
             const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
             
@@ -2777,26 +2931,17 @@ async function resetCurrentCategory() {
                 showBanner("初期化に失敗しました", "error");
             }
         }
-        function toggleApiKeyInput() {
-            const keyInput = document.getElementById('gemini-api-key');
-            if (keyInput) {
-                keyInput.style.display = keyInput.style.display === 'none' ? 'block' : 'none';
-            }
-        }
         async function handleAiFileSelected(event) {
             const file = event.target.files[0];
             if (!file) return;
 
-            let apiKey = document.getElementById('gemini-api-key').value.trim();
+            const apiKey = (localStorage.getItem('gemini_api_key') || '').trim();
             if (!apiKey) {
-                apiKey = localStorage.getItem('gemini_api_key') || '';
-            }
-            if (!apiKey) {
-                showBanner("Gemini APIキーを入力してください", "error");
+                showBanner("設定画面からGemini APIキーを登録してください", "error");
                 event.target.value = '';
+                openSettingsModal({ focusApiKey: true });
                 return;
             }
-            localStorage.setItem('gemini_api_key', apiKey);
 
             document.getElementById('ai-loading').style.display = 'block';
 
@@ -2866,8 +3011,7 @@ async function resetCurrentCategory() {
                 listEl.appendChild(row);
             });
 
-            document.getElementById('modal-ai-preview').style.display = 'flex';
-            history.pushState({ modal: true }, '', '');
+            openModalLayer('modal-ai-preview');
         }
 
         function toggleAllAiPreview(checked) {
@@ -2879,14 +3023,8 @@ async function resetCurrentCategory() {
         let skipNextPopstate = false;
 
         function cancelAiPreview() {
-            const modal = document.getElementById('modal-ai-preview');
-            const isOpen = modal && modal.style.display === 'flex';
-            if (modal) modal.style.display = 'none';
             aiPreviewItems = [];
-            if (isOpen && history.state && history.state.modal) {
-                skipNextPopstate = true;
-                history.back();
-            }
+            closeModalLayer('modal-ai-preview');
         }
 
         async function confirmAiImport() {
@@ -2944,22 +3082,14 @@ async function resetCurrentCategory() {
                 if (btn) btn.disabled = false;
             }
         }
-        function openCategoryEdit(key, skipPushState = false) {
+        function openCategoryEdit(key, skipPushState = false, replaceHistory = false) {
             activeEditCategory = key;
             cancelEditMode();
-            document.getElementById('modal-cat-edit').style.display = 'flex';
-            if (!skipPushState) {
-                history.pushState({ modal: true }, '', '');
-            }
+            const catSearchInput = document.getElementById('cat-word-search-input');
+            if (catSearchInput) catSearchInput.value = '';
+            openModalLayer('modal-cat-edit', { pushHistory: !skipPushState, replaceHistory });
             document.getElementById('cat-edit-title').value = getCatName(key);
-
-            // 保存済みのAPIキーがあれば入力欄に自動補完
-            const savedKey = localStorage.getItem('gemini_api_key');
-            const keyInput = document.getElementById('gemini-api-key');
-            if (savedKey && keyInput) {
-                keyInput.value = savedKey;
-            }
-
+            updateApiKeyStatusUI();
             updateModalRushButton();
             updateModalQuestButton();
             updateModalSpellButton();
@@ -3062,7 +3192,11 @@ async function resetCurrentCategory() {
                 updateModalRushButton();
                 updateModalQuestButton();
                 updateModalSpellButton();
-                renderWordList(); 
+                renderWordList();
+            }
+            if (document.getElementById('modal-word-search')?.style.display === 'flex') {
+                renderGlobalCatFilterOptions();
+                renderGlobalWordSearch();
             }
         }
 
@@ -3363,35 +3497,53 @@ function tryAutoSpeakCard(side = 'front') {
 // グローバル関数として登録
 window.speakCard = speakCard;
 
+        let quickEditTargetId = null;
+        let moveTargetWordId = null;
+
+        function openQuickEditById(wordId) {
+            const target = wordsData.find(w => w.id === wordId);
+            if (!target) return;
+            quickEditTargetId = target.id;
+            document.getElementById('quick-edit-word').value = target.word;
+            document.getElementById('quick-edit-meaning').value = target.meaning;
+            openModalLayer('quick-edit-modal');
+        }
+
         function editCurrentCard() {
             if (quizWords.length === 0) return;
-            const current = quizWords[currentIndex];
-            document.getElementById('quick-edit-word').value = current.word;
-            document.getElementById('quick-edit-meaning').value = current.meaning;
-            document.getElementById('quick-edit-modal').style.display = 'flex';
-            history.pushState({ modal: true }, '', ''); // ◀ 【追加】
+            openQuickEditById(quizWords[currentIndex].id);
         }
 
         function closeQuickEdit() {
-            const isOpen = document.getElementById('quick-edit-modal').style.display === 'flex';
-            document.getElementById('quick-edit-modal').style.display = 'none';
-            // ▼ 【追加】
-            if (isOpen && history.state && history.state.modal) {
-                history.back();
-            }
+            quickEditTargetId = null;
+            closeModalLayer('quick-edit-modal');
         }
 
         async function saveQuickEdit() {
-            if (quizWords.length === 0 || !currentUser) return;
-            const current = quizWords[currentIndex];
+            if (!currentUser) return;
+            const target = quickEditTargetId
+                ? wordsData.find(w => w.id === quickEditTargetId)
+                : quizWords[currentIndex];
+            if (!target) return;
+
             const wVal = document.getElementById('quick-edit-word').value.trim();
             const mVal = document.getElementById('quick-edit-meaning').value.trim();
             if (!wVal || !mVal) { showBanner("入力してください", "error"); return; }
-            
+
+            const isDuplicate = wordsData.some(w =>
+                w.category === target.category &&
+                w.word.trim().toLowerCase() === wVal.toLowerCase() &&
+                w.id !== target.id
+            );
+            if (isDuplicate) {
+                showBanner("この単語はすでに同じカテゴリーに存在します", "error");
+                return;
+            }
+
             const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
             try {
                 await flushDirtyWords();
-                await updateDoc(doc(db, langConfig.collectionSuffix, current.id), { word: wVal, meaning: mVal, updatedAt: new Date() });
+                await updateDoc(doc(db, langConfig.collectionSuffix, target.id), { word: wVal, meaning: mVal, updatedAt: new Date() });
                 showBanner("カードを更新しました", "success");
                 clearCardUndo();
                 closeQuickEdit();
@@ -3403,9 +3555,15 @@ window.speakCard = speakCard;
 
         async function deleteCurrentCard() {
             if (quizWords.length === 0 || !currentUser) return;
-            if (!confirm("現在表示しているカードを削除しますか？")) return;
-            
             const current = quizWords[currentIndex];
+            const ok = await showConfirmSheet({
+                title: 'カードを削除',
+                message: `「${current.word}」を削除しますか？\nこの操作は元に戻せません。`,
+                confirmText: '削除する',
+                isDanger: true
+            });
+            if (!ok) return;
+
             const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
             try {
                 removePendingWord(current.id);
@@ -3419,19 +3577,22 @@ window.speakCard = speakCard;
             }
         }
 
-        function openMoveCategoryModal() {
-            if (quizWords.length === 0) return;
+        function openMoveCategoryModal(wordId = null) {
+            const target = wordId
+                ? wordsData.find(w => w.id === wordId)
+                : quizWords[currentIndex];
+            if (!target) return;
+            moveTargetWordId = target.id;
+
             const container = document.getElementById('modal-move-cat-list');
             container.innerHTML = '';
-            
-            const current = quizWords[currentIndex];
 
             catKeys.forEach(key => {
                 const btn = document.createElement('button');
-                if (current.category === key) {
+                if (target.category === key) {
                     btn.className = 'btn btn-secondary';
                     btn.textContent = `${getCatName(key)} (現在のカテゴリ)`;
-                    btn.disabled = true; 
+                    btn.disabled = true;
                 } else {
                     btn.className = 'btn btn-primary';
                     btn.textContent = getCatName(key) + " へ移動";
@@ -3442,22 +3603,29 @@ window.speakCard = speakCard;
                 btn.style.padding = '12px';
                 container.appendChild(btn);
             });
-            document.getElementById('modal-cat-move').style.display = 'flex';
-            history.pushState({ modal: true }, '', ''); // ◀ 【追加】
+            openModalLayer('modal-cat-move');
+        }
+
+        function closeMoveCategoryModal() {
+            moveTargetWordId = null;
+            closeModalLayer('modal-cat-move');
         }
 
         async function moveCurrentCardCategory(newCategoryKey) {
-            if (quizWords.length === 0 || !currentUser) return;
-            const current = quizWords[currentIndex];
+            if (!currentUser) return;
+            const target = moveTargetWordId
+                ? wordsData.find(w => w.id === moveTargetWordId)
+                : quizWords[currentIndex];
+            if (!target) return;
+
             const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
-            
             try {
                 await flushDirtyWords();
-                await updateDoc(doc(db, langConfig.collectionSuffix, current.id), { category: newCategoryKey, updatedAt: new Date() });
-                showBanner("新しいカテゴリに移動しました", "success");
+                await updateDoc(doc(db, langConfig.collectionSuffix, target.id), { category: newCategoryKey, updatedAt: new Date() });
+                showBanner(`「${getCatName(newCategoryKey)}」へ移動しました`, "success");
                 clearCardUndo();
-                closeModals();
-                await loadWords(); 
+                closeMoveCategoryModal();
+                await loadWords();
             } catch (e) {
                 showBanner("カテゴリの移動に失敗しました", "error");
             }
@@ -3550,7 +3718,15 @@ window.speakCard = speakCard;
 
         async function deleteWord(id) {
             if (!currentUser) return;
-            if (!confirm("この学習項目データを削除しますか？")) return;
+            const target = wordsData.find(w => w.id === id);
+            const label = target ? `「${target.word}」` : 'この学習項目';
+            const ok = await showConfirmSheet({
+                title: '学習項目を削除',
+                message: `${label}を削除しますか？\nこの操作は元に戻せません。`,
+                confirmText: '削除する',
+                isDanger: true
+            });
+            if (!ok) return;
             const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
             try {
                 removePendingWord(id);
@@ -3698,8 +3874,7 @@ window.speakCard = speakCard;
             document.getElementById('btn-sheet-spell').disabled = !spellPlayable;
             document.getElementById('sheet-spell-sub').textContent = spellPlayable ? '最大8問' : '1語以上必要';
 
-            document.getElementById('modal-folder-actions').style.display = 'flex';
-            history.pushState({ modal: true }, '', '');
+            openModalLayer('modal-folder-actions');
         }
 
         function startCardStudyFromSheet() {
@@ -3728,21 +3903,38 @@ window.speakCard = speakCard;
         function openCategoryEditFromSheet() {
             if (!activeSheetCategory) return;
             document.getElementById('modal-folder-actions').style.display = 'none';
-            openCategoryEdit(activeSheetCategory, true);
+            openCategoryEdit(activeSheetCategory, true, true);
         }
 
-                function renderWordList() {
+                function clearCatWordSearch() {
+            const el = document.getElementById('cat-word-search-input');
+            if (el) el.value = '';
+            renderWordList();
+        }
+
+        function renderWordList() {
             const container = document.getElementById('modal-word-list-container');
             container.innerHTML = '';
-            
-            const filteredWords = wordsData.filter(w => w.category === activeEditCategory);
 
-            if (filteredWords.length === 0) {
+            const baseWords = wordsData.filter(w => w.category === activeEditCategory);
+            if (baseWords.length === 0) {
                 container.innerHTML = '<p class="text-muted" style="text-align:center; font-size:0.9rem;">このカテゴリーにはデータがありません</p>';
                 return;
             }
 
+            const q = (document.getElementById('cat-word-search-input')?.value || '').trim().toLowerCase();
+            const sortMode = document.getElementById('cat-word-sort-select')?.value || 'newest';
             const nowMs = Date.now();
+            const matched = q
+                ? baseWords.filter(w => w.word.toLowerCase().includes(q) || w.meaning.toLowerCase().includes(q))
+                : baseWords;
+            const filteredWords = sortWordsForList(matched, sortMode, nowMs);
+
+            if (filteredWords.length === 0) {
+                container.innerHTML = '<p class="text-muted" style="text-align:center; font-size:0.9rem;">検索条件に一致する項目がありません</p>';
+                return;
+            }
+
             filteredWords.forEach(item => {
                 const div = document.createElement('div');
                 div.className = 'word-item';
@@ -3752,7 +3944,7 @@ window.speakCard = speakCard;
                 const textColor = bucket === 'fading' ? '#1f2937' : 'white';
 
                 div.innerHTML = `
-                    <div style="flex:1; padding-right:10px;">
+                    <div style="flex:1; padding-right:10px; min-width:0; word-break:break-word;">
                         <strong class="text-main" style="font-size:1.1rem;">${escapeHtml(item.word)}</strong>
                         <span style="font-size:0.7rem; padding:2px 6px; border-radius:10px; color:${textColor}; background-color:${meta.color}; margin-left:6px; vertical-align:middle;">
                             ${meta.label}${bucket === 'unlearned' ? '' : ` ${effScore}%`}
@@ -3760,11 +3952,13 @@ window.speakCard = speakCard;
                         <br>
                         <span class="text-sub" style="font-size:0.9rem; display:inline-block; margin-top:3px;">${escapeHtml(item.meaning)}</span>
                     </div>
-                    <div style="display:flex; flex-direction:column; gap:5px;">
+                    <div style="display:flex; flex-direction:column; gap:5px; flex-shrink:0;">
+                        <button type="button" class="btn btn-secondary btn-word-move" style="padding:6px; font-size:0.75rem; margin:0;">📁移動</button>
                         <button type="button" class="btn btn-secondary btn-word-edit" style="padding:6px; font-size:0.75rem; margin:0;">✏️編集</button>
                         <button type="button" class="btn btn-danger btn-word-delete" style="padding:6px; font-size:0.75rem; margin:0;">🗑️削除</button>
                     </div>
                 `;
+                div.querySelector('.btn-word-move').addEventListener('click', () => openMoveCategoryModal(item.id));
                 div.querySelector('.btn-word-edit').addEventListener('click', () => editWord(item.id, item.word, item.meaning));
                 div.querySelector('.btn-word-delete').addEventListener('click', () => deleteWord(item.id));
                 container.appendChild(div);
@@ -3799,15 +3993,15 @@ window.speakCard = speakCard;
             });
             
             if(!hasCat) container.innerHTML = '<p class="text-muted" style="text-align:center;">学習可能なデータがありません</p>';
-            document.getElementById('modal-cat-select').style.display = 'flex';
-            history.pushState({ modal: true }, '', ''); // ◀ 【追加】
+            openModalLayer('modal-cat-select');
         }
         function closeModals() {
+            dismissPendingConfirmSheet();
             const isOpen = Array.from(document.querySelectorAll('.modal-overlay')).some(m => m.style.display === 'flex');
             document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
-            renderFolders(); 
-            // ▼ 【追加】モーダルが開いていた状態からボタンで閉じた場合、履歴を戻す
+            renderFolders();
             if (isOpen && history.state && history.state.modal) {
+                skipNextPopstate = true;
                 history.back();
             }
         }
@@ -3881,7 +4075,14 @@ window.speakCard = speakCard;
                 document.getElementById('view-title').textContent = langConfig.title;
                 document.getElementById('input-word').placeholder = `学習項目を入力 (${langConfig.label})`;
 
+                dismissPendingConfirmSheet();
                 document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+                moveTargetWordId = null;
+                quickEditTargetId = null;
+                const catSearchEl = document.getElementById('cat-word-search-input');
+                if (catSearchEl) catSearchEl.value = '';
+                const globalSearchEl = document.getElementById('global-word-search-input');
+                if (globalSearchEl) globalSearchEl.value = '';
                 closeCardMenu();
                 cancelEditMode();
                 clearCardUndo();
@@ -4043,8 +4244,7 @@ window.speakCard = speakCard;
         window.saveQuickEdit = saveQuickEdit;
         window.openMoveCategoryModal = openMoveCategoryModal;
         window.moveCurrentCardCategory = moveCurrentCardCategory;
-        window.toggleApiKeyInput = toggleApiKeyInput;
-       window.handleAiFileSelected = handleAiFileSelected;
+        window.handleAiFileSelected = handleAiFileSelected;
        window.openCategoryEdit = openCategoryEdit;
        window.setCategorySubMode = setCategorySubMode;
        window.startFolderRush = startFolderRush;
@@ -4091,7 +4291,611 @@ window.speakCard = speakCard;
        window.toggleSoundEffects = toggleSoundEffects;
        window.toggleAutoSpeakCard = toggleAutoSpeakCard;
        window.setSpeechRate = setSpeechRate;
-        
+
+        // ▼ Phase 3: モーダルレイヤー制御・カスタム確認シート・設定/APIキー・横断検索・JSON/CSV入出力
+        const MODAL_LAYER_ORDER = [
+            'modal-confirm',
+            'modal-ai-preview',
+            'modal-cat-move',
+            'quick-edit-modal',
+            'modal-word-search',
+            'modal-settings',
+            'modal-cat-edit',
+            'modal-cat-select',
+            'modal-folder-actions'
+        ];
+
+        function openModalLayer(id, { pushHistory = true, replaceHistory = false } = {}) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.style.display = 'flex';
+            if (replaceHistory) {
+                history.replaceState({ modal: true, modalId: id }, '', '');
+            } else if (pushHistory) {
+                history.pushState({ modal: true, modalId: id }, '', '');
+            }
+        }
+
+        function closeModalLayer(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const isOpen = el.style.display === 'flex';
+            el.style.display = 'none';
+            if (isOpen && history.state && history.state.modal && history.state.modalId === id) {
+                skipNextPopstate = true;
+                history.back();
+            }
+        }
+
+        let confirmSheetResolver = null;
+
+        function dismissPendingConfirmSheet() {
+            if (confirmSheetResolver) {
+                const resolve = confirmSheetResolver;
+                confirmSheetResolver = null;
+                resolve(false);
+            }
+        }
+
+        function showConfirmSheet({ title = '確認', message = '', confirmText = '実行する', cancelText = 'キャンセル', isDanger = false } = {}) {
+            dismissPendingConfirmSheet();
+            document.getElementById('confirm-sheet-title').textContent = title;
+            document.getElementById('confirm-sheet-message').textContent = message;
+            document.getElementById('confirm-sheet-cancel-btn').textContent = cancelText;
+            const okBtn = document.getElementById('confirm-sheet-ok-btn');
+            okBtn.textContent = confirmText;
+            okBtn.className = isDanger ? 'btn btn-danger' : 'btn btn-primary';
+            openModalLayer('modal-confirm');
+            return new Promise(resolve => {
+                confirmSheetResolver = resolve;
+            });
+        }
+
+        function resolveConfirmSheet(result, { fromPopstate = false } = {}) {
+            const resolve = confirmSheetResolver;
+            confirmSheetResolver = null;
+            if (fromPopstate) {
+                const el = document.getElementById('modal-confirm');
+                if (el) el.style.display = 'none';
+            } else {
+                closeModalLayer('modal-confirm');
+            }
+            if (resolve) resolve(Boolean(result));
+        }
+
+        function updateApiKeyStatusUI() {
+            const savedKey = (localStorage.getItem('gemini_api_key') || '').trim();
+            const hasKey = savedKey.length > 0;
+            const badgeText = hasKey
+                ? (savedKey.length >= 8 ? `保存済 (••••${savedKey.slice(-4)})` : '保存済')
+                : '未設定';
+
+            ['settings-api-key-status', 'ai-box-key-status'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = badgeText;
+                el.classList.toggle('is-saved', hasKey);
+                el.classList.toggle('is-unset', !hasKey);
+            });
+
+            const inputEl = document.getElementById('settings-gemini-api-key');
+            if (inputEl) {
+                inputEl.placeholder = hasKey ? '保存済み（変更時のみ新しいキーを入力）' : 'Gemini APIキーを入力';
+            }
+            const delBtn = document.getElementById('btn-delete-api-key');
+            if (delBtn) delBtn.disabled = !hasKey;
+        }
+
+        function renderImportTargetCategories() {
+            const sel = document.getElementById('import-target-category');
+            if (!sel) return;
+            const prev = sel.value;
+            sel.innerHTML = '';
+            catKeys.forEach(key => {
+                const opt = document.createElement('option');
+                opt.value = key;
+                opt.textContent = getCatName(key);
+                sel.appendChild(opt);
+            });
+            sel.value = catKeys.includes(prev) ? prev : 'cat_default';
+        }
+
+        function openSettingsModal({ focusApiKey = false } = {}) {
+            applyTheme(document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+            updateAudioSettingsUI();
+            updateApiKeyStatusUI();
+            renderImportTargetCategories();
+            const keyInput = document.getElementById('settings-gemini-api-key');
+            if (keyInput) keyInput.value = '';
+            const emailEl = document.getElementById('settings-user-email');
+            if (emailEl) {
+                emailEl.textContent = currentUser ? `ログイン中: ${currentUser.email || currentUser.displayName || 'Googleアカウント'}` : '';
+            }
+            openModalLayer('modal-settings');
+            if (focusApiKey) {
+                setTimeout(() => {
+                    document.getElementById('settings-api-key-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    keyInput?.focus();
+                }, 60);
+            }
+        }
+
+        function closeSettingsModal() {
+            closeModalLayer('modal-settings');
+        }
+
+        function saveApiKeyFromSettings() {
+            const inputEl = document.getElementById('settings-gemini-api-key');
+            if (!inputEl) return;
+            const val = inputEl.value.trim();
+            if (!val) {
+                showBanner("APIキーを入力してください", "error");
+                inputEl.focus();
+                return;
+            }
+            localStorage.setItem('gemini_api_key', val);
+            inputEl.value = '';
+            updateApiKeyStatusUI();
+            showBanner("Gemini APIキーを保存しました", "success");
+        }
+
+        async function deleteApiKeyFromSettings() {
+            const savedKey = (localStorage.getItem('gemini_api_key') || '').trim();
+            if (!savedKey) return;
+            const ok = await showConfirmSheet({
+                title: 'APIキーを削除',
+                message: 'この端末に保存されている Gemini APIキーを削除しますか？\n（画像・PDF自動生成を使うには再登録が必要です）',
+                confirmText: '削除する',
+                isDanger: true
+            });
+            if (!ok) return;
+            localStorage.removeItem('gemini_api_key');
+            const inputEl = document.getElementById('settings-gemini-api-key');
+            if (inputEl) inputEl.value = '';
+            updateApiKeyStatusUI();
+            showBanner("Gemini APIキーを削除しました", "success");
+        }
+
+        function sortWordsForList(items, sortMode, nowMs = Date.now()) {
+            const copy = [...items];
+            if (sortMode === 'memory_asc') {
+                copy.sort((a, b) => {
+                    const diff = computeEffectiveMemory(a, nowMs) - computeEffectiveMemory(b, nowMs);
+                    if (diff !== 0) return diff;
+                    return a.word.localeCompare(b.word, undefined, { sensitivity: 'base' });
+                });
+            } else if (sortMode === 'alpha') {
+                copy.sort((a, b) => a.word.localeCompare(b.word, undefined, { sensitivity: 'base' }));
+            } else {
+                copy.sort((a, b) => (toMillis(b.createdAt) || 0) - (toMillis(a.createdAt) || 0));
+            }
+            return copy;
+        }
+
+        function renderGlobalCatFilterOptions() {
+            const sel = document.getElementById('global-word-cat-filter');
+            if (!sel) return;
+            const prev = sel.value || 'all';
+            sel.innerHTML = '';
+            const allOpt = document.createElement('option');
+            allOpt.value = 'all';
+            allOpt.textContent = `全カテゴリ (${wordsData.length})`;
+            sel.appendChild(allOpt);
+            catKeys.forEach(key => {
+                const count = wordsData.filter(w => w.category === key).length;
+                const opt = document.createElement('option');
+                opt.value = key;
+                opt.textContent = `${getCatName(key)} (${count})`;
+                sel.appendChild(opt);
+            });
+            sel.value = (prev === 'all' || catKeys.includes(prev)) ? prev : 'all';
+        }
+
+        function openGlobalWordSearch() {
+            renderGlobalCatFilterOptions();
+            renderGlobalWordSearch();
+            openModalLayer('modal-word-search');
+        }
+
+        function closeGlobalWordSearch() {
+            closeModalLayer('modal-word-search');
+        }
+
+        function clearGlobalWordSearch() {
+            const el = document.getElementById('global-word-search-input');
+            if (el) el.value = '';
+            renderGlobalWordSearch();
+        }
+
+        function renderGlobalWordSearch() {
+            const listEl = document.getElementById('global-word-search-list');
+            const countEl = document.getElementById('global-word-search-count');
+            if (!listEl || !countEl) return;
+
+            const q = (document.getElementById('global-word-search-input')?.value || '').trim().toLowerCase();
+            const catFilter = document.getElementById('global-word-cat-filter')?.value || 'all';
+            const sortMode = document.getElementById('global-word-sort-select')?.value || 'newest';
+            const nowMs = Date.now();
+
+            const filtered = wordsData.filter(w => {
+                if (catFilter !== 'all' && w.category !== catFilter) return false;
+                if (q && !w.word.toLowerCase().includes(q) && !w.meaning.toLowerCase().includes(q)) return false;
+                return true;
+            });
+            const sorted = sortWordsForList(filtered, sortMode, nowMs);
+            countEl.textContent = `${sorted.length} / ${wordsData.length} 項目を表示`;
+            listEl.innerHTML = '';
+
+            if (sorted.length === 0) {
+                listEl.innerHTML = '<p class="text-muted" style="text-align:center; font-size:0.9rem; margin-top:20px;">該当する単語がありません</p>';
+                return;
+            }
+
+            const fragment = document.createDocumentFragment();
+            sorted.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'word-item';
+                const bucket = classifyWord(item, nowMs);
+                const meta = BUCKET_META[bucket];
+                const effScore = Math.round(computeEffectiveMemory(item, nowMs));
+                const textColor = bucket === 'fading' ? '#1f2937' : 'white';
+
+                div.innerHTML = `
+                    <div style="flex:1; padding-right:10px; min-width:0; word-break:break-word;">
+                        <strong class="text-main" style="font-size:1.05rem;">${escapeHtml(item.word)}</strong>
+                        <span style="font-size:0.7rem; padding:2px 6px; border-radius:10px; color:${textColor}; background-color:${meta.color}; margin-left:6px; vertical-align:middle;">
+                            ${meta.label}${bucket === 'unlearned' ? '' : ` ${effScore}%`}
+                        </span>
+                        <br>
+                        <span class="text-sub" style="font-size:0.88rem; display:inline-block; margin-top:3px;">${escapeHtml(item.meaning)}</span>
+                        <br>
+                        <span class="word-item-cat-tag">📁 ${escapeHtml(getCatName(item.category))}</span>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:5px; flex-shrink:0;">
+                        <button type="button" class="btn btn-secondary btn-word-move" style="padding:6px; font-size:0.75rem; margin:0;">📁移動</button>
+                        <button type="button" class="btn btn-secondary btn-word-edit" style="padding:6px; font-size:0.75rem; margin:0;">✏️編集</button>
+                        <button type="button" class="btn btn-danger btn-word-delete" style="padding:6px; font-size:0.75rem; margin:0;">🗑️削除</button>
+                    </div>
+                `;
+                div.querySelector('.btn-word-move').addEventListener('click', () => openMoveCategoryModal(item.id));
+                div.querySelector('.btn-word-edit').addEventListener('click', () => openQuickEditById(item.id));
+                div.querySelector('.btn-word-delete').addEventListener('click', () => deleteWord(item.id));
+                fragment.appendChild(div);
+            });
+            listEl.appendChild(fragment);
+        }
+
+        function triggerFileDownload(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function getBackupDateSuffix() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function serializeValueForJson(val) {
+            if (val === null || val === undefined) return val;
+            if (val instanceof Date) return val.getTime();
+            if (typeof val === 'object' && typeof val.toMillis === 'function') return val.toMillis();
+            if (typeof val === 'object' && typeof val.seconds === 'number') return val.seconds * 1000;
+            if (Array.isArray(val)) return val.map(serializeValueForJson);
+            if (typeof val === 'object') {
+                const out = {};
+                Object.entries(val).forEach(([k, v]) => {
+                    out[k] = serializeValueForJson(v);
+                });
+                return out;
+            }
+            return val;
+        }
+
+        function exportWordsAsJson() {
+            if (!currentUser) { showBanner("ログインが必要です", "error"); return; }
+            const exportedWords = wordsData.map(item => {
+                const copy = {};
+                Object.entries(item).forEach(([k, v]) => {
+                    if (k === 'id' || k === 'uid') return;
+                    copy[k] = serializeValueForJson(v);
+                });
+                return copy;
+            });
+            const payload = {
+                format: 'learning-languages-pro-backup',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                lang: currentLang,
+                categoryNames: { ...customCatNames },
+                words: exportedWords
+            };
+            triggerFileDownload(
+                JSON.stringify(payload, null, 2),
+                `learning-languages-${currentLang}-${getBackupDateSuffix()}.json`,
+                'application/json;charset=utf-8;'
+            );
+            showBanner(`${exportedWords.length}件をJSONで書き出しました`, 'success');
+        }
+
+        function csvEscapeCell(value) {
+            const str = value == null ? '' : String(value);
+            return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+        }
+
+        function exportWordsAsCsv() {
+            if (!currentUser) { showBanner("ログインが必要です", "error"); return; }
+            if (wordsData.length === 0) { showBanner("エクスポートする単語がありません", "error"); return; }
+            const lines = ['word,meaning,category,categoryName'];
+            wordsData.forEach(item => {
+                lines.push([
+                    csvEscapeCell(item.word),
+                    csvEscapeCell(item.meaning),
+                    csvEscapeCell(item.category),
+                    csvEscapeCell(getCatName(item.category))
+                ].join(','));
+            });
+            triggerFileDownload(
+                '\uFEFF' + lines.join('\r\n') + '\r\n',
+                `learning-languages-${currentLang}-${getBackupDateSuffix()}.csv`,
+                'text/csv;charset=utf-8;'
+            );
+            showBanner(`${wordsData.length}件をCSVで書き出しました`, 'success');
+        }
+
+        function parseCsvRows(rawText) {
+            const text = String(rawText || '').replace(/^\uFEFF/, '');
+            const rows = [];
+            let row = [];
+            let field = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < text.length; i++) {
+                const ch = text[i];
+                const next = text[i + 1];
+                if (inQuotes) {
+                    if (ch === '"' && next === '"') {
+                        field += '"';
+                        i++;
+                    } else if (ch === '"') {
+                        inQuotes = false;
+                    } else {
+                        field += ch;
+                    }
+                } else if (ch === '"') {
+                    inQuotes = true;
+                } else if (ch === ',') {
+                    row.push(field);
+                    field = '';
+                } else if (ch === '\r' && next === '\n') {
+                    row.push(field);
+                    rows.push(row);
+                    row = [];
+                    field = '';
+                    i++;
+                } else if (ch === '\n' || ch === '\r') {
+                    row.push(field);
+                    rows.push(row);
+                    row = [];
+                    field = '';
+                } else {
+                    field += ch;
+                }
+            }
+            if (field.length > 0 || row.length > 0) {
+                row.push(field);
+                rows.push(row);
+            }
+            return rows.filter(r => r.some(cell => cell.trim() !== ''));
+        }
+
+        function resolveImportCategory(rawCat, rawCatName, fallbackCat) {
+            const keyCandidate = String(rawCat || '').trim();
+            if (catKeys.includes(keyCandidate)) return keyCandidate;
+            const nameCandidate = String(rawCatName || keyCandidate).trim();
+            if (nameCandidate) {
+                const matched = catKeys.find(k => getCatName(k) === nameCandidate);
+                if (matched) return matched;
+            }
+            return catKeys.includes(fallbackCat) ? fallbackCat : 'cat_default';
+        }
+
+        function toDateOrValue(val, allowNull) {
+            if (val === null || val === undefined || val === '') return allowNull ? null : new Date();
+            const d = new Date(val);
+            return Number.isNaN(d.getTime()) ? (allowNull ? null : new Date()) : d;
+        }
+
+        async function handleDataImportSelected(event) {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (!file) return;
+            if (!currentUser) { showBanner("ログインが必要です", "error"); return; }
+
+            const fallbackCat = document.getElementById('import-target-category')?.value || 'cat_default';
+            const isJson = file.name.toLowerCase().endsWith('.json') || file.type === 'application/json';
+            const dateNow = new Date();
+
+            try {
+                const rawText = await file.text();
+                let parsedItems = [];
+                let backupCatNames = null;
+                let langWarning = '';
+
+                if (isJson) {
+                    const json = JSON.parse(rawText);
+                    const wordArray = Array.isArray(json) ? json : (Array.isArray(json?.words) ? json.words : null);
+                    if (!wordArray) throw new Error("JSON内に words 配列が見つかりません");
+                    if (json && !Array.isArray(json) && json.lang && json.lang !== currentLang) {
+                        langWarning = `\n※ファイルの言語(${json.lang})と現在の言語(${currentLang})が異なります`;
+                    }
+                    if (json && !Array.isArray(json) && json.categoryNames && typeof json.categoryNames === 'object') {
+                        backupCatNames = json.categoryNames;
+                    }
+                    parsedItems = wordArray.map(entry => {
+                        const word = String(entry?.word ?? '').trim();
+                        const meaning = String(entry?.meaning ?? '').trim();
+                        const category = resolveImportCategory(entry?.category, entry?.categoryName, fallbackCat);
+                        const extra = {};
+                        if (entry && typeof entry === 'object') {
+                            Object.entries(entry).forEach(([k, v]) => {
+                                if (['id', 'uid', 'word', 'meaning', 'category', 'categoryName'].includes(k)) return;
+                                if (v === undefined) return;
+                                if (k === 'createdAt' || k === 'updatedAt') {
+                                    extra[k] = toDateOrValue(v, false);
+                                } else if (k === 'lastReviewedAt' || k === 'lastWrongAt') {
+                                    extra[k] = toDateOrValue(v, true);
+                                } else {
+                                    extra[k] = v;
+                                }
+                            });
+                        }
+                        return { word, meaning, category, extra };
+                    }).filter(it => it.word && it.meaning);
+                } else {
+                    const rows = parseCsvRows(rawText);
+                    if (rows.length === 0) throw new Error("CSVに有効な行がありません");
+                    const firstLower = rows[0].map(c => c.trim().toLowerCase());
+                    const wordHeaders = ['word', '単語', '学習項目'];
+                    const meaningHeaders = ['meaning', '意味', '訳'];
+                    const catHeaders = ['category', 'カテゴリ', 'カテゴリー'];
+                    const catNameHeaders = ['categoryname', 'カテゴリ名', 'カテゴリー名'];
+
+                    let startIdx = 0;
+                    let wIdx = 0;
+                    let mIdx = 1;
+                    let cIdx = rows[0].length >= 3 ? 2 : -1;
+                    let cnIdx = rows[0].length >= 4 ? 3 : -1;
+
+                    const foundW = firstLower.findIndex(h => wordHeaders.includes(h));
+                    const foundM = firstLower.findIndex(h => meaningHeaders.includes(h));
+                    if (foundW !== -1 && foundM !== -1) {
+                        startIdx = 1;
+                        wIdx = foundW;
+                        mIdx = foundM;
+                        cIdx = firstLower.findIndex(h => catHeaders.includes(h));
+                        cnIdx = firstLower.findIndex(h => catNameHeaders.includes(h));
+                    }
+
+                    parsedItems = rows.slice(startIdx).map(r => {
+                        const word = String(r[wIdx] ?? '').trim();
+                        const meaning = String(r[mIdx] ?? '').trim();
+                        const category = resolveImportCategory(
+                            cIdx >= 0 ? r[cIdx] : '',
+                            cnIdx >= 0 ? r[cnIdx] : '',
+                            fallbackCat
+                        );
+                        return { word, meaning, category, extra: {} };
+                    }).filter(it => it.word && it.meaning);
+                }
+
+                if (parsedItems.length === 0) {
+                    throw new Error("有効な単語データが見つかりませんでした");
+                }
+
+                const existingSet = new Set(wordsData.map(w => `${w.category}::${w.word.trim().toLowerCase()}`));
+                const seenInFile = new Set();
+                const toAdd = [];
+                let skipCount = 0;
+
+                for (const item of parsedItems) {
+                    const key = `${item.category}::${item.word.toLowerCase()}`;
+                    if (existingSet.has(key) || seenInFile.has(key)) {
+                        skipCount++;
+                        continue;
+                    }
+                    seenInFile.add(key);
+                    toAdd.push(item);
+                }
+
+                if (toAdd.length === 0) {
+                    showBanner(`新規登録対象がありません（重複スキップ ${skipCount}件）`, "error");
+                    return;
+                }
+
+                const catNamePatch = {};
+                if (backupCatNames) {
+                    catKeys.forEach(k => {
+                        const val = typeof backupCatNames[k] === 'string' ? backupCatNames[k].trim() : '';
+                        if (val && !customCatNames[k]) catNamePatch[k] = val;
+                    });
+                }
+                const catNote = Object.keys(catNamePatch).length > 0
+                    ? `\n未設定のカテゴリ名 ${Object.keys(catNamePatch).length}件も復元します。`
+                    : '';
+
+                const ok = await showConfirmSheet({
+                    title: isJson ? 'JSONインポートの確認' : 'CSVインポートの確認',
+                    message: `新規 ${toAdd.length}件を登録します（重複スキップ ${skipCount}件）。${catNote}${langWarning}`,
+                    confirmText: '登録する',
+                    isDanger: false
+                });
+                if (!ok) return;
+
+                await flushDirtyWords();
+                const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
+
+                if (Object.keys(catNamePatch).length > 0) {
+                    await setDoc(
+                        doc(db, "categorySettings", `${currentUser.uid}_${currentLang}`),
+                        { uid: currentUser.uid, names: catNamePatch },
+                        { merge: true }
+                    );
+                    Object.assign(customCatNames, catNamePatch);
+                }
+
+                for (let i = 0; i < toAdd.length; i += 450) {
+                    const batch = writeBatch(db);
+                    const chunk = toAdd.slice(i, i + 450);
+                    chunk.forEach(item => {
+                        const ref = doc(collection(db, langConfig.collectionSuffix));
+                        batch.set(ref, {
+                            ...createInitialMemoryFields(),
+                            ...item.extra,
+                            uid: currentUser.uid,
+                            word: item.word,
+                            meaning: item.meaning,
+                            category: item.category,
+                            createdAt: item.extra.createdAt || dateNow,
+                            updatedAt: dateNow
+                        });
+                    });
+                    await batch.commit();
+                }
+
+                showBanner(`${toAdd.length}件をインポートしました（スキップ ${skipCount}件）`, "success");
+                await loadWords();
+                renderImportTargetCategories();
+            } catch (e) {
+                console.error(e);
+                showBanner("インポートに失敗しました: " + e.message, "error");
+            }
+        }
+
+        window.openSettingsModal = openSettingsModal;
+        window.closeSettingsModal = closeSettingsModal;
+        window.saveApiKeyFromSettings = saveApiKeyFromSettings;
+        window.deleteApiKeyFromSettings = deleteApiKeyFromSettings;
+        window.openGlobalWordSearch = openGlobalWordSearch;
+        window.closeGlobalWordSearch = closeGlobalWordSearch;
+        window.clearGlobalWordSearch = clearGlobalWordSearch;
+        window.renderGlobalWordSearch = renderGlobalWordSearch;
+        window.clearCatWordSearch = clearCatWordSearch;
+        window.renderWordList = renderWordList;
+        window.closeMoveCategoryModal = closeMoveCategoryModal;
+        window.openQuickEditById = openQuickEditById;
+        window.resolveConfirmSheet = resolveConfirmSheet;
+        window.exportWordsAsJson = exportWordsAsJson;
+        window.exportWordsAsCsv = exportWordsAsCsv;
+        window.handleDataImportSelected = handleDataImportSelected;
+        // ▲ Phase 3 ここまで
+
         // ▼ カテゴリ学習用パラメータとヘルパー関数（フォルダ内5分類フィルタ）
         let activeCategoryKey = null;           // 選択中のカテゴリキー
         let currentCategorySubMode = 'cat-all'; // 'cat-all' | 'weak' | 'fading' | 'shaky'
@@ -4207,25 +5011,38 @@ window.speakCard = speakCard;
         }
         window.setQuizMode = setQuizMode;
 
-        // ▼ 【追加ここから】モーダルが開いている時のみ、バックボタンでモーダルを閉じる
+        // モーダルが開いている時のみ、バックボタンでモーダルを閉じる
         window.addEventListener('popstate', () => {
             if (skipNextPopstate) {
                 skipNextPopstate = false;
                 return;
             }
-            const aiModal = document.getElementById('modal-ai-preview');
-            if (aiModal && aiModal.style.display === 'flex') {
-                aiModal.style.display = 'none';
+            const topId = MODAL_LAYER_ORDER.find(id => document.getElementById(id)?.style.display === 'flex');
+            if (!topId) return;
+            if (topId === 'modal-confirm') {
+                resolveConfirmSheet(false, { fromPopstate: true });
+                return;
+            }
+            if (topId === 'modal-ai-preview') {
+                document.getElementById('modal-ai-preview').style.display = 'none';
                 aiPreviewItems = [];
                 return;
             }
-            const isModalOpen = Array.from(document.querySelectorAll('.modal-overlay')).some(m => m.style.display === 'flex');
-            if (isModalOpen) {
-                document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+            if (topId === 'modal-cat-move') {
+                document.getElementById('modal-cat-move').style.display = 'none';
+                moveTargetWordId = null;
+                return;
+            }
+            if (topId === 'quick-edit-modal') {
+                document.getElementById('quick-edit-modal').style.display = 'none';
+                quickEditTargetId = null;
+                return;
+            }
+            document.getElementById(topId).style.display = 'none';
+            if (['modal-cat-edit', 'modal-word-search', 'modal-folder-actions', 'modal-cat-select'].includes(topId)) {
                 renderFolders();
             }
         });
-        // ▲ 【追加ここまで】
 
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'hidden') {

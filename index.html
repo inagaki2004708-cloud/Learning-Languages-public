@@ -359,6 +359,88 @@
         .confirm-sheet-message { font-size: 0.92rem; color: var(--text-sub); line-height: 1.5; margin: 10px 0 16px 0; white-space: pre-line; }
         .confirm-sheet-actions { display: flex; gap: 8px; }
         .confirm-sheet-actions .btn { flex: 1; margin: 0; padding: 12px; }
+
+        /* Phase 4: SW更新通知バナー */
+        .sw-update-banner { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); left: 50%; transform: translate(-50%, 16px); width: min(calc(100vw - 24px), 440px); display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #1f2937; color: #f9fafb; box-shadow: 0 8px 20px rgba(0,0,0,0.28); z-index: 3100; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; box-sizing: border-box; font-size: 0.84rem; font-weight: bold; }
+        body.dark-mode .sw-update-banner { background: #334155; border: 1px solid #475569; }
+        #bottom-tab-bar[style*="flex"] ~ .sw-update-banner { bottom: calc(74px + env(safe-area-inset-bottom)); }
+        .sw-update-banner.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+        .sw-update-banner-text { flex: 1; min-width: 0; line-height: 1.3; }
+        .sw-update-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .btn-sw-reload { border: none; border-radius: 8px; padding: 6px 12px; background: var(--primary); color: #fff; font-size: 0.78rem; font-weight: bold; cursor: pointer; white-space: nowrap; }
+        .btn-sw-reload:disabled { opacity: 0.6; cursor: default; }
+        .btn-sw-dismiss { border: none; background: transparent; color: #cbd5e1; font-size: 1.1rem; line-height: 1; padding: 2px 6px; cursor: pointer; }
+
+        /* Phase 4: カテゴリー動的追加・削除UI */
+        .add-category-form { display: flex; gap: 6px; width: 100%; margin-top: 12px; box-sizing: border-box; }
+        .add-category-input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 0.9rem; background: var(--bg-surface); color: var(--text-main); box-sizing: border-box; }
+        .cat-edit-sub-actions { display: flex; gap: 6px; margin: -6px 0 12px 0; }
+        .cat-edit-sub-actions .btn { flex: 1; margin: 0; padding: 8px 10px; font-size: 0.82rem; }
+
+        /* Phase 4: PCショートカットガイド */
+        .pc-shortcut-guide { display: none; justify-content: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 10px; font-size: 0.74rem; color: var(--text-muted); }
+        .pc-shortcut-guide kbd { display: inline-block; padding: 1px 6px; border: 1px solid var(--border-color); border-bottom-width: 2px; border-radius: 4px; background: var(--bg-surface); color: var(--text-sub); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.72rem; line-height: 1.3; }
+
+        /* Phase 4: タブレット/PC向けレイアウト拡張 */
+        @media (min-width: 700px) {
+            .view-section,
+            .nav-header,
+            .sync-status-row,
+            .bottom-tab-bar { max-width: 720px; }
+
+            #tab-panel-study .controls,
+            #tab-panel-study .study-context-row,
+            #tab-panel-study .card-stage,
+            #tab-panel-study .bp-gauge-box { max-width: 560px; margin-left: auto; margin-right: auto; }
+            #tab-panel-study .card-container { max-width: 560px; margin-left: auto; margin-right: auto; }
+
+            .folder-grid { grid-template-columns: repeat(3, 1fr); }
+            .folder-item.default { grid-column: 1 / -1; }
+
+            #tab-panel-stats.is-active {
+                display: grid;
+                grid-template-columns: 1.25fr 1fr;
+                gap: 12px;
+                align-items: start;
+            }
+            #tab-panel-stats.is-active #user-stats-hud { grid-column: 1 / -1; margin: 0; }
+            #tab-panel-stats.is-active .stats-section-card { margin-bottom: 0; }
+            #tab-panel-stats.is-active .stats-chart-box { height: 220px; }
+
+            #modal-cat-edit .modal-content,
+            #modal-word-search .modal-content,
+            #modal-settings .modal-content,
+            #modal-ai-preview .modal-content {
+                max-width: 720px;
+                min-height: auto;
+                max-height: calc(100vh - 48px);
+                margin: 24px 0;
+                border-radius: 16px;
+                overflow-y: auto;
+                padding: 22px 20px;
+            }
+            #modal-cat-edit .close-btn,
+            #modal-word-search .close-btn,
+            #modal-settings .close-btn,
+            #modal-ai-preview .close-btn { top: 16px; right: 16px; }
+            #modal-cat-edit .word-list,
+            #modal-word-search .word-list {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+                align-content: start;
+            }
+            #modal-cat-edit .word-list > .word-item,
+            #modal-word-search .word-list > .word-item { margin-bottom: 0; }
+            #modal-cat-edit .word-list > p,
+            #modal-word-search .word-list > p { grid-column: 1 / -1; }
+
+            .bottom-sheet-content { max-width: 520px; border-radius: 20px; margin-bottom: 16px; }
+        }
+
+        @media (min-width: 700px) and (hover: hover) {
+            .pc-shortcut-guide { display: flex; }
+        }
     </style>
 </head>
 <body>
@@ -479,6 +561,12 @@
                     <div id="card-bp-fill" class="bp-gauge-fill"></div>
                 </div>
             </div>
+            <div class="pc-shortcut-guide" aria-hidden="true">
+                <span><kbd>Space</kbd>/<kbd>Enter</kbd> 反転</span>
+                <span><kbd>←</kbd> 不正解</span>
+                <span><kbd>→</kbd> 正解</span>
+                <span><kbd>S</kbd>/<kbd>↓</kbd> 次へ</span>
+            </div>
          </div>
 
         <!-- 📁 タブ2: フォルダ & ゲーム起動 -->
@@ -515,6 +603,10 @@
             <p class="text-muted" style="text-align:center; font-size: 0.78rem; margin-top: 0;">タップして学習・ゲーム・編集を選択</p>
             <div id="folder-grid" class="folder-grid"></div>
             <div id="empty-folder-section" style="width: 100%; margin-top: 10px;"></div>
+            <form class="add-category-form" onsubmit="event.preventDefault(); createNewCategory();">
+                <input type="text" id="new-category-name" class="add-category-input" placeholder="新しいカテゴリー名を入力..." maxlength="40" enterkeyhint="done">
+                <button type="submit" id="btn-add-category" class="btn btn-primary" style="margin:0; padding: 10px 14px; font-size: 0.85rem; white-space: nowrap;">＋ 追加</button>
+            </form>
         </div>
 
         <!-- 📊 タブ3: 成績 -->
@@ -557,6 +649,14 @@
         </button>
     </nav>
 
+    <div id="sw-update-banner" class="sw-update-banner" role="status" aria-live="polite">
+        <span id="sw-update-text" class="sw-update-banner-text">新しいバージョンがあります</span>
+        <div class="sw-update-actions">
+            <button type="button" id="btn-sw-reload" class="btn-sw-reload" onclick="applySwUpdate()">再読込</button>
+            <button type="button" class="btn-sw-dismiss" aria-label="閉じる" onclick="dismissSwUpdateBanner()">×</button>
+        </div>
+    </div>
+
     <!-- ▼ Phase 2: 50秒ラッシュ専用ビュー -->
     <section id="rush-view" class="view-section">
         <div class="rush-header">
@@ -583,6 +683,9 @@
             </div>
             <div id="rush-feedback-text" class="rush-feedback-line"></div>
             <div id="rush-choices" class="rush-choices"></div>
+            <div class="pc-shortcut-guide" aria-hidden="true">
+                <span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 選択肢を選ぶ</span>
+            </div>
         </div>
 
         <div id="rush-result-panel" style="display: none;">
@@ -634,6 +737,10 @@
             <div id="quest-choices" class="rush-choices"></div>
             <div id="quest-next-wrap" style="display: none; margin-top: 12px;">
                 <button class="btn btn-primary" style="width: 100%; margin: 0; padding: 12px;" onclick="advanceQuest()">確認して次へ ➔</button>
+            </div>
+            <div class="pc-shortcut-guide" aria-hidden="true">
+                <span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 選択肢を選ぶ</span>
+                <span><kbd>Enter</kbd>/<kbd>Space</kbd> 次へ</span>
             </div>
         </div>
 
@@ -777,11 +884,14 @@
         <div class="modal-content">
             <button class="close-btn" onclick="closeModals()">×</button>
             
-            <form style="display: flex; gap: 5px; align-items: center; margin-bottom: 15px; margin-right: 35px;" onsubmit="event.preventDefault(); saveCategoryName();">
+            <form style="display: flex; gap: 5px; align-items: center; margin-bottom: 12px; margin-right: 35px;" onsubmit="event.preventDefault(); saveCategoryName();">
                 <input type="text" id="cat-edit-title" class="cat-title-input" placeholder="カテゴリー名" enterkeyhint="done">
                 <button type="submit" class="btn btn-success" style="margin:0; padding: 10px 12px;">保存</button>
-                <button type="button" class="btn btn-secondary text-danger" style="margin:0; padding: 10px 12px;" onclick="resetCurrentCategory()">リセット</button>
             </form>
+            <div class="cat-edit-sub-actions">
+                <button type="button" class="btn btn-secondary text-danger" onclick="resetCurrentCategory()">🔄 リセット</button>
+                <button type="button" id="btn-delete-category" class="btn btn-secondary text-danger" onclick="deleteCurrentCategory()">🗑️ カテゴリー削除</button>
+            </div>
             <div style="display:flex; gap:6px; margin-bottom: 12px;">
                 <button id="btn-modal-folder-rush" class="btn btn-rush" style="flex:1; margin:0; padding: 10px 4px; font-size: 0.78rem; white-space: nowrap;" onclick="startFolderRushFromEdit()">⚡ ラッシュ</button>
                 <button id="btn-modal-folder-quest" class="btn btn-quest" style="flex:1; margin:0; padding: 10px 4px; font-size: 0.78rem; white-space: nowrap;" onclick="startFolderQuestFromEdit()">🧭 クエスト</button>
@@ -965,7 +1075,7 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import { getFirestore, collection, addDoc, getDocs, query, where, doc, updateDoc, deleteDoc, getDoc, setDoc, writeBatch, deleteField } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-lite.js";
         import { LANGUAGES } from "./languages.js";
         import {
@@ -1026,10 +1136,34 @@
         let currentIndex = 0;
         let chartInstance = null;
         
-        const catKeys = ['cat_default', 'cat_1', 'cat_2', 'cat_3', 'cat_4', 'cat_5', 'cat_6', 'cat_7', 'cat_8', 'cat_9', 'cat_10'];
+        const DEFAULT_CAT_KEYS = ['cat_default', 'cat_1', 'cat_2', 'cat_3', 'cat_4', 'cat_5', 'cat_6', 'cat_7', 'cat_8', 'cat_9', 'cat_10'];
+        let catKeys = [...DEFAULT_CAT_KEYS];
+        let loadedCatOrder = null; // Firestore の categorySettings.order
         let customCatNames = {};
         let activeEditCategory = 'cat_default';
         let isEditMode = false;
+
+        function syncCatKeys() {
+            const base = Array.isArray(loadedCatOrder) ? loadedCatOrder : DEFAULT_CAT_KEYS;
+            const next = ['cat_default'];
+            const pushUnique = (k) => {
+                if (typeof k === 'string' && k.trim() && !next.includes(k)) next.push(k);
+            };
+            base.forEach(pushUnique);
+            Object.keys(customCatNames || {}).forEach(pushUnique);
+            wordsData.forEach(w => pushUnique(w.category));
+            catKeys = next;
+        }
+
+        function generateNewCategoryKey() {
+            const existing = new Set([...catKeys, ...Object.keys(customCatNames || {})]);
+            let key = `cat_${Date.now().toString(36)}`;
+            let suffix = 1;
+            while (existing.has(key)) {
+                key = `cat_${Date.now().toString(36)}_${suffix++}`;
+            }
+            return key;
+        }
 
         // Phase 1: バッチ同期・未送信退避用状態
         const dirtyWordUpdates = new Map(); // wordId -> patchObject
@@ -2715,6 +2849,8 @@
         dismissPendingConfirmSheet();
         document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
         customCatNames = {};
+        loadedCatOrder = null;
+        catKeys = [...DEFAULT_CAT_KEYS];
         activeEditCategory = 'cat_default';
         activeSheetCategory = null;
         showView('main-view'); // ログインしている場合はメイン画面を表示
@@ -2745,6 +2881,8 @@
         document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
         currentUser = null;
         customCatNames = {};
+        loadedCatOrder = null;
+        catKeys = [...DEFAULT_CAT_KEYS];
         activeCategoryKey = null;
         activeGameFolderKey = null;
         activeEditCategory = 'cat_default';
@@ -2763,6 +2901,25 @@
     }
 });
 
+        // リダイレクトログインからの復帰結果を受け取る
+        getRedirectResult(auth)
+            .then((result) => {
+                if (result && result.user) {
+                    sessionStorage.removeItem('auth_redirect_pending');
+                    showBanner("ログインに成功しました", "success");
+                }
+            })
+            .catch((e) => {
+                sessionStorage.removeItem('auth_redirect_pending');
+                console.error("リダイレクトログインエラー:", e);
+                showBanner("サインインに失敗しました", "error");
+            });
+
+        const POPUP_FALLBACK_CODES = new Set([
+            'auth/popup-blocked',
+            'auth/operation-not-supported-in-this-environment'
+        ]);
+
         async function loginWithGoogle() {
             try {
                 localStorage.setItem('selected_lang', currentLang);
@@ -2770,6 +2927,23 @@
                 if (result && result.user) showBanner("ログインに成功しました", "success");
             } catch (e) {
                 console.error(e);
+                if (POPUP_FALLBACK_CODES.has(e?.code)) {
+                    try {
+                        sessionStorage.setItem('auth_redirect_pending', '1');
+                        showBanner("リダイレクト方式でログインします...", "success");
+                        await signInWithRedirect(auth, provider);
+                        return;
+                    } catch (redirectErr) {
+                        sessionStorage.removeItem('auth_redirect_pending');
+                        console.error("リダイレクト開始エラー:", redirectErr);
+                        showBanner("サインインに失敗しました", "error");
+                        return;
+                    }
+                }
+                if (e?.code === 'auth/popup-closed-by-user' || e?.code === 'auth/cancelled-popup-request') {
+                    showBanner("ログインをキャンセルしました", "error");
+                    return;
+                }
                 showBanner("サインインに失敗しました", "error");
             }
         }
@@ -2799,6 +2973,8 @@
                 dismissPendingConfirmSheet();
                 document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
                 customCatNames = {};
+                loadedCatOrder = null;
+                catKeys = [...DEFAULT_CAT_KEYS];
                 activeCategoryKey = null;
                 activeGameFolderKey = null;
                 activeEditCategory = 'cat_default';
@@ -2821,6 +2997,8 @@
 
         async function loadCategoryNames() {
             customCatNames = {};
+            loadedCatOrder = null;
+            syncCatKeys();
             if (!currentUser) {
                 renderFolders();
                 return;
@@ -2831,11 +3009,16 @@
                 const docRef = doc(db, "categorySettings", `${targetUid}_${targetLang}`);
                 const snap = await getDoc(docRef);
                 if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
-                customCatNames = snap.exists() ? (snap.data().names || {}) : {};
+                const data = snap.exists() ? snap.data() : {};
+                customCatNames = data.names || {};
+                loadedCatOrder = Array.isArray(data.order) ? data.order : null;
+                syncCatKeys();
             } catch (e) {
                 console.warn("カテゴリ名の読み込みエラー", e);
                 if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
                 customCatNames = {};
+                loadedCatOrder = null;
+                syncCatKeys();
             }
             renderFolders();
         }
@@ -2843,7 +3026,119 @@
         function getCatName(key) {
             if (customCatNames[key]) return customCatNames[key];
             if (key === 'cat_default') return '追加した項目';
-            return 'カテゴリー ' + key.replace('cat_', '');
+            if (/^cat_\d+$/.test(String(key))) return 'カテゴリー ' + String(key).replace('cat_', '');
+            return '無題のカテゴリー';
+        }
+
+        async function createNewCategory() {
+            if (!currentUser) { showBanner("ログインが必要です", "error"); return; }
+            const inputEl = document.getElementById('new-category-name');
+            const addBtn = document.getElementById('btn-add-category');
+            const rawName = (inputEl?.value || '').trim();
+            if (!rawName) {
+                showBanner("カテゴリー名を入力してください", "error");
+                inputEl?.focus();
+                return;
+            }
+            const targetUid = currentUser.uid;
+            const targetLang = currentLang;
+            const newKey = generateNewCategoryKey();
+            const nextOrder = [...catKeys, newKey];
+
+            if (addBtn) addBtn.disabled = true;
+            try {
+                await setDoc(
+                    doc(db, "categorySettings", `${targetUid}_${targetLang}`),
+                    { uid: targetUid, names: { [newKey]: rawName }, order: nextOrder },
+                    { merge: true }
+                );
+                if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                    customCatNames[newKey] = rawName;
+                    loadedCatOrder = nextOrder;
+                    syncCatKeys();
+                    if (inputEl) inputEl.value = '';
+                    renderFolders();
+                    updateStudyContextChip();
+                }
+                showBanner(`「${rawName}」を追加しました`, "success");
+            } catch (e) {
+                console.error(e);
+                showBanner("カテゴリーの追加に失敗しました", "error");
+            } finally {
+                if (addBtn) addBtn.disabled = false;
+            }
+        }
+
+        async function deleteCurrentCategory() {
+            if (!currentUser) { showBanner("ログインが必要です", "error"); return; }
+            const targetCat = activeEditCategory;
+            if (targetCat === 'cat_default') {
+                showBanner("基本カテゴリーは削除できません（リセットのみ可能です）", "error");
+                return;
+            }
+
+            const catName = getCatName(targetCat);
+            const targetWords = wordsData.filter(w => w.category === targetCat);
+            const msg = targetWords.length > 0
+                ? `「${catName}」と、その中の学習項目 ${targetWords.length}件 を完全に削除します。\nこの操作は元に戻せません。`
+                : `空のカテゴリー「${catName}」を削除します。\nこの操作は元に戻せません。`;
+
+            const ok = await showConfirmSheet({
+                title: 'カテゴリーを削除',
+                message: msg,
+                confirmText: '削除する',
+                isDanger: true
+            });
+            if (!ok) return;
+
+            const targetUid = currentUser.uid;
+            const targetLang = currentLang;
+            const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
+            const nextOrder = catKeys.filter(k => k !== targetCat);
+
+            try {
+                for (const item of targetWords) {
+                    dirtyWordUpdates.delete(item.id);
+                }
+                savePendingUpdates();
+                for (let i = 0; i < targetWords.length; i += 450) {
+                    const batch = writeBatch(db);
+                    targetWords.slice(i, i + 450).forEach(item => {
+                        batch.delete(doc(db, langConfig.collectionSuffix, item.id));
+                    });
+                    await batch.commit();
+                }
+
+                await setDoc(
+                    doc(db, "categorySettings", `${targetUid}_${targetLang}`),
+                    { uid: targetUid, names: { [targetCat]: deleteField() }, order: nextOrder },
+                    { merge: true }
+                );
+
+                if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                    delete customCatNames[targetCat];
+                    loadedCatOrder = nextOrder;
+                    syncCatKeys();
+                    if (activeCategoryKey === targetCat) {
+                        activeCategoryKey = null;
+                        if (currentMode === 'category') currentMode = 'all';
+                    }
+                    if (activeGameFolderKey === targetCat) activeGameFolderKey = 'cat_default';
+                    if (activeSheetCategory === targetCat) activeSheetCategory = null;
+                    if (currentRushCategoryKey === targetCat) currentRushCategoryKey = null;
+                    if (currentQuestCategoryKey === targetCat) currentQuestCategoryKey = null;
+                    if (currentSpellCategoryKey === targetCat) currentSpellCategoryKey = null;
+                    activeEditCategory = 'cat_default';
+                }
+
+                clearCardUndo();
+                closeModals();
+                showBanner(`「${catName}」を削除しました`, "success");
+                await loadWords();
+            } catch (e) {
+                console.error(e);
+                showBanner("カテゴリーの削除に失敗しました", "error");
+            }
         }
 
         async function saveCategoryName() {
@@ -3089,6 +3384,8 @@ async function resetCurrentCategory() {
             if (catSearchInput) catSearchInput.value = '';
             openModalLayer('modal-cat-edit', { pushHistory: !skipPushState, replaceHistory });
             document.getElementById('cat-edit-title').value = getCatName(key);
+            const delCatBtn = document.getElementById('btn-delete-category');
+            if (delCatBtn) delCatBtn.style.display = (key === 'cat_default') ? 'none' : '';
             updateApiKeyStatusUI();
             updateModalRushButton();
             updateModalQuestButton();
@@ -3177,6 +3474,7 @@ async function resetCurrentCategory() {
                 scheduleFlush(500);
             }
             
+            syncCatKeys();
             wordsData.sort((a, b) => {
                 const catDiff = catKeys.indexOf(a.category) - catKeys.indexOf(b.category);
                 if (catDiff !== 0) return catDiff;
@@ -4093,6 +4391,8 @@ window.speakCard = speakCard;
                 currentMode = 'all';
                 currentCategorySubMode = 'cat-all';
                 customCatNames = {};
+                loadedCatOrder = null;
+                catKeys = [...DEFAULT_CAT_KEYS];
                 activeCategoryKey = null;
                 activeGameFolderKey = null;
                 activeEditCategory = 'cat_default';
@@ -4695,13 +4995,24 @@ window.speakCard = speakCard;
             return rows.filter(r => r.some(cell => cell.trim() !== ''));
         }
 
-        function resolveImportCategory(rawCat, rawCatName, fallbackCat) {
+        function resolveImportCategory(rawCat, rawCatName, fallbackCat, backupCatNames = null) {
             const keyCandidate = String(rawCat || '').trim();
             if (catKeys.includes(keyCandidate)) return keyCandidate;
+            if (keyCandidate && /^cat_[a-zA-Z0-9_-]+$/.test(keyCandidate)) {
+                if (backupCatNames && typeof backupCatNames[keyCandidate] === 'string' && backupCatNames[keyCandidate].trim()) {
+                    return keyCandidate;
+                }
+            }
             const nameCandidate = String(rawCatName || keyCandidate).trim();
             if (nameCandidate) {
                 const matched = catKeys.find(k => getCatName(k) === nameCandidate);
                 if (matched) return matched;
+                if (backupCatNames) {
+                    const matchedBackup = Object.entries(backupCatNames).find(([k, v]) =>
+                        /^cat_[a-zA-Z0-9_-]+$/.test(k) && typeof v === 'string' && v.trim() === nameCandidate
+                    );
+                    if (matchedBackup) return matchedBackup[0];
+                }
             }
             return catKeys.includes(fallbackCat) ? fallbackCat : 'cat_default';
         }
@@ -4741,7 +5052,7 @@ window.speakCard = speakCard;
                     parsedItems = wordArray.map(entry => {
                         const word = String(entry?.word ?? '').trim();
                         const meaning = String(entry?.meaning ?? '').trim();
-                        const category = resolveImportCategory(entry?.category, entry?.categoryName, fallbackCat);
+                        const category = resolveImportCategory(entry?.category, entry?.categoryName, fallbackCat, backupCatNames);
                         const extra = {};
                         if (entry && typeof entry === 'object') {
                             Object.entries(entry).forEach(([k, v]) => {
@@ -4820,10 +5131,23 @@ window.speakCard = speakCard;
                 }
 
                 const catNamePatch = {};
+                const nextOrder = [...catKeys];
+                let orderChanged = false;
+                toAdd.forEach(item => {
+                    if (item.category && !nextOrder.includes(item.category)) {
+                        nextOrder.push(item.category);
+                        orderChanged = true;
+                    }
+                });
                 if (backupCatNames) {
-                    catKeys.forEach(k => {
-                        const val = typeof backupCatNames[k] === 'string' ? backupCatNames[k].trim() : '';
-                        if (val && !customCatNames[k]) catNamePatch[k] = val;
+                    Object.entries(backupCatNames).forEach(([k, rawVal]) => {
+                        const val = typeof rawVal === 'string' ? rawVal.trim() : '';
+                        if (!val || !/^cat_[a-zA-Z0-9_-]+$/.test(k)) return;
+                        if (!customCatNames[k]) catNamePatch[k] = val;
+                        if (!nextOrder.includes(k)) {
+                            nextOrder.push(k);
+                            orderChanged = true;
+                        }
                     });
                 }
                 const catNote = Object.keys(catNamePatch).length > 0
@@ -4841,13 +5165,18 @@ window.speakCard = speakCard;
                 await flushDirtyWords();
                 const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
 
-                if (Object.keys(catNamePatch).length > 0) {
+                if (Object.keys(catNamePatch).length > 0 || orderChanged) {
+                    const settingPatch = { uid: currentUser.uid };
+                    if (Object.keys(catNamePatch).length > 0) settingPatch.names = catNamePatch;
+                    if (orderChanged) settingPatch.order = nextOrder;
                     await setDoc(
                         doc(db, "categorySettings", `${currentUser.uid}_${currentLang}`),
-                        { uid: currentUser.uid, names: catNamePatch },
+                        settingPatch,
                         { merge: true }
                     );
                     Object.assign(customCatNames, catNamePatch);
+                    if (orderChanged) loadedCatOrder = nextOrder;
+                    syncCatKeys();
                 }
 
                 for (let i = 0; i < toAdd.length; i += 450) {
@@ -4894,7 +5223,12 @@ window.speakCard = speakCard;
         window.exportWordsAsJson = exportWordsAsJson;
         window.exportWordsAsCsv = exportWordsAsCsv;
         window.handleDataImportSelected = handleDataImportSelected;
-        // ▲ Phase 3 ここまで
+        window.createNewCategory = createNewCategory;
+        window.deleteCurrentCategory = deleteCurrentCategory;
+        window.flushPendingBeforeReload = async () => {
+            savePendingUpdates();
+            await Promise.allSettled([flushDirtyWords(), flushUserStats()]);
+        };
 
         // ▼ カテゴリ学習用パラメータとヘルパー関数（フォルダ内5分類フィルタ）
         let activeCategoryKey = null;           // 選択中のカテゴリキー
@@ -5206,8 +5540,104 @@ window.speakCard = speakCard;
 
     <script>
         if ('serviceWorker' in navigator) {
+            let pendingSwWorker = null;
+            let hasController = Boolean(navigator.serviceWorker.controller);
+            let isSwReloading = false;
+            let swUpdateRequested = false;
+            let swFallbackReloadTimer = null;
+
+            function showSwUpdateBanner(waitingWorker, { activatedAlready = false } = {}) {
+                pendingSwWorker = waitingWorker || null;
+                const banner = document.getElementById('sw-update-banner');
+                const textEl = document.getElementById('sw-update-text');
+                const btn = document.getElementById('btn-sw-reload');
+                if (!banner || !textEl) return;
+                textEl.textContent = activatedAlready
+                    ? '新バージョンを適用済みです（再読込で反映）'
+                    : '新しいバージョンがあります';
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = '再読込';
+                }
+                banner.classList.add('show');
+            }
+
+            function dismissSwUpdateBanner() {
+                const banner = document.getElementById('sw-update-banner');
+                if (banner) banner.classList.remove('show');
+            }
+
+            async function applySwUpdate() {
+                if (isSwReloading) return;
+                const btn = document.getElementById('btn-sw-reload');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = '更新中...';
+                }
+                if (typeof window.flushPendingBeforeReload === 'function') {
+                    try {
+                        await window.flushPendingBeforeReload();
+                    } catch (e) {
+                        console.warn('更新前の同期に失敗:', e);
+                    }
+                }
+                swUpdateRequested = true;
+                if (pendingSwWorker && pendingSwWorker.state === 'installed') {
+                    pendingSwWorker.postMessage({ type: 'SKIP_WAITING' });
+                    // sw.js が SKIP_WAITING 未対応の場合のフォールバック
+                    swFallbackReloadTimer = setTimeout(() => {
+                        if (!isSwReloading) {
+                            isSwReloading = true;
+                            window.location.reload();
+                        }
+                    }, 1000);
+                } else {
+                    isSwReloading = true;
+                    window.location.reload();
+                }
+            }
+
+            window.applySwUpdate = applySwUpdate;
+            window.dismissSwUpdateBanner = dismissSwUpdateBanner;
+
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (!hasController) {
+                    hasController = true;
+                    return;
+                }
+                if (swUpdateRequested) {
+                    if (swFallbackReloadTimer) clearTimeout(swFallbackReloadTimer);
+                    if (!isSwReloading) {
+                        isSwReloading = true;
+                        window.location.reload();
+                    }
+                } else {
+                    showSwUpdateBanner(null, { activatedAlready: true });
+                }
+            });
+
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').catch(err => console.error('ServiceWorkerエラー:', err));
+                navigator.serviceWorker.register('./sw.js').then((reg) => {
+                    if (reg.waiting && navigator.serviceWorker.controller) {
+                        showSwUpdateBanner(reg.waiting);
+                    }
+
+                    reg.addEventListener('updatefound', () => {
+                        const newWorker = reg.installing;
+                        if (!newWorker) return;
+                        newWorker.addEventListener('statechange', () => {
+                            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                showSwUpdateBanner(newWorker);
+                            }
+                        });
+                    });
+
+                    document.addEventListener('visibilitychange', () => {
+                        if (document.visibilityState === 'visible') {
+                            reg.update().catch(() => {});
+                        }
+                    });
+                }).catch(err => console.error('ServiceWorkerエラー:', err));
             });
         }
     </script>

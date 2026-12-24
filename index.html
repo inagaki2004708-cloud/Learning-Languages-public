@@ -2,7 +2,8 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" id="theme-color-meta" content="#f4f6f8">
     <title id="study-title">多言語学習帳 PRO (Firebase版)</title>
     
     <link rel="manifest" href="manifest.json">
@@ -90,7 +91,8 @@
         }
 
         /* 洗練されたデザインシステムをベースに最適化 */
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-body); color: var(--text-main); display: flex; flex-direction: column; align-items: center; padding: 20px 15px; margin: 0; user-select: none; -webkit-user-select: none; transition: background-color 0.2s, color 0.2s; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-body); color: var(--text-main); display: flex; flex-direction: column; align-items: center; padding: calc(20px + env(safe-area-inset-top)) calc(15px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(15px + env(safe-area-inset-left)); margin: 0; user-select: none; -webkit-user-select: none; transition: background-color 0.2s, color 0.2s; }
+        input, textarea, select { user-select: text; -webkit-user-select: text; }
         h1 { color: var(--text-main); font-size: 1.5rem; text-align: center; margin-bottom: 5px; }
         .view-section { display: none; width: 100%; max-width: 400px; }
         .text-main { color: var(--text-main); }
@@ -131,8 +133,8 @@
         .ai-import-box { margin-top: 15px; background: var(--ai-bg); border: 2px dashed var(--ai-border); }
         
         /* 通知バナー */
-        .banner { position: fixed; top: -60px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 25px; color: white; font-weight: bold; transition: top 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 3000; box-shadow: 0 4px 10px rgba(0,0,0,0.2); font-size: 0.95rem; pointer-events: none; }
-        .banner.show { top: 20px; }
+        .banner { position: fixed; top: calc(-80px - env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 25px; color: white; font-weight: bold; transition: top 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 3000; box-shadow: 0 4px 10px rgba(0,0,0,0.2); font-size: 0.95rem; pointer-events: none; }
+        .banner.show { top: calc(20px + env(safe-area-inset-top)); }
         .banner.success { background-color: var(--success); }
         .banner.error { background-color: var(--danger); }
         
@@ -153,8 +155,8 @@
         
         /* モーダル共通スタイル */
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--modal-backdrop); z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: flex-start; overflow-y: auto; box-sizing: border-box; }
-        .modal-content { background: var(--bg-body); color: var(--text-main); width: 100%; max-width: 400px; min-height: 100%; position: relative; padding: 20px 15px; box-sizing: border-box; display: flex; flex-direction: column; }
-        .close-btn { position: absolute; top: 15px; right: 15px; background: var(--btn-sec-bg); color: var(--btn-sec-text); border: 1px solid var(--btn-sec-border); border-radius: 50%; width: 32px; height: 32px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; line-height: 1; }
+        .modal-content { background: var(--bg-body); color: var(--text-main); width: 100%; max-width: 400px; min-height: 100%; position: relative; padding: calc(20px + env(safe-area-inset-top)) 15px calc(20px + env(safe-area-inset-bottom)) 15px; box-sizing: border-box; display: flex; flex-direction: column; }
+        .close-btn { position: absolute; top: calc(15px + env(safe-area-inset-top)); right: 15px; background: var(--btn-sec-bg); color: var(--btn-sec-text); border: 1px solid var(--btn-sec-border); border-radius: 50%; width: 32px; height: 32px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; line-height: 1; }
 
         /* Phase 2: 50秒ラッシュ用スタイル */
         .rush-launch-bar { display: flex; width: 100%; background: var(--launch-bg); border: 1px solid var(--launch-border); border-radius: 12px; padding: 10px; margin-bottom: 14px; box-sizing: border-box; flex-direction: column; gap: 8px; box-shadow: var(--shadow-sm); }
@@ -287,11 +289,29 @@
         .ai-preview-fields { flex: 1; display: flex; flex-direction: column; gap: 4px; }
         .ai-preview-fields input { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 0.88rem; background: var(--bg-surface); color: var(--text-main); user-select: text; -webkit-user-select: text; }
         .ai-preview-dup-tag { font-size: 0.68rem; color: var(--warn-text); background: var(--warn-bg); padding: 1px 6px; border-radius: 8px; font-weight: bold; align-self: flex-start; }
+
+        /* Phase 1: 起動ローディング & 同期ステータスバッジ */
+        .auth-loading-box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 60vh; text-align: center; }
+        .loading-spinner { width: 32px; height: 32px; border: 3px solid var(--border-light); border-top-color: var(--primary); border-radius: 50%; animation: app-spin 0.8s linear infinite; }
+        @keyframes app-spin { to { transform: rotate(360deg); } }
+        .sync-status-row { display: flex; justify-content: flex-end; width: 100%; max-width: 400px; margin: -4px 0 4px 0; }
+        .sync-status-badge { display: inline-flex; align-items: center; font-size: 0.72rem; font-weight: bold; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+        .sync-status-badge.is-synced { background: var(--success-bg); color: var(--success-text); }
+        .sync-status-badge.is-syncing { background: var(--primary-soft); color: var(--primary-text); }
+        .sync-status-badge.is-pending { background: var(--warn-bg); color: var(--warn-text); }
+        .sync-status-badge.is-offline { background: var(--danger-bg); color: var(--danger-text); }
     </style>
 </head>
 <body>
 
     <div id="banner" class="banner"></div>
+
+    <section id="auth-loading-view" class="view-section" style="display: block;">
+        <div class="auth-loading-box">
+            <div class="loading-spinner" aria-hidden="true"></div>
+            <p class="text-muted" style="font-size: 0.9rem; margin: 0;">認証状態を確認中...</p>
+        </div>
+    </section>
 
     <section id="login-view" class="view-section">
         <div class="login-container">
@@ -304,13 +324,16 @@
         </div>
     </section>
 
-    <section id="main-view" class="view-section" style="display: block;">
+    <section id="main-view" class="view-section">
         <div class="nav-header">
             <select id="lang-select" class="lang-select-box" onchange="window.handleLangChange(this.value)"></select>
             <div class="nav-header-actions">
                 <button type="button" id="btn-theme-toggle" class="btn-theme-toggle" aria-label="ダークモード切替" onclick="toggleTheme()">🌙</button>
                 <button class="btn btn-secondary" onclick="logout()" style="padding: 6px 12px; font-size: 0.8rem; margin:0;">ログアウト</button>
             </div>
+        </div>
+        <div class="sync-status-row">
+            <span id="sync-status-badge" class="sync-status-badge is-synced">● 同期済</span>
         </div>
         
         <h1 id="view-title" style="margin-top: 2px; margin-bottom: 10px;">学習帳</h1>
@@ -373,6 +396,10 @@
             
             <div class="controls" id="next-controls" style="margin-top: 10px;">
                 <button class="btn btn-secondary" style="width:100%; padding: 12px;" onclick="nextCard()">スキップ / 次のカード ➔</button>
+            </div>
+            <div class="controls" id="empty-card-actions" style="display: none; flex-direction: column; gap: 8px; margin-top: 10px;">
+                <button type="button" class="btn btn-primary" id="btn-empty-back-all" style="width:100%; margin:0; padding: 12px;" onclick="setQuizMode('all')">全問題へ戻る</button>
+                <button type="button" class="btn btn-secondary" style="width:100%; margin:0; padding: 12px;" onclick="switchMainTab('folders')">フォルダから追加する</button>
             </div>
         </div>
 
@@ -675,27 +702,27 @@
         <div class="modal-content">
             <button class="close-btn" onclick="closeModals()">×</button>
             
-            <div style="display: flex; gap: 5px; align-items: center; margin-bottom: 15px; margin-right: 35px;">
-                <input type="text" id="cat-edit-title" class="cat-title-input" placeholder="カテゴリー名">
-                <button class="btn btn-success" style="margin:0; padding: 10px 12px;" onclick="saveCategoryName()">保存</button>
-                <button class="btn btn-secondary text-danger" style="margin:0; padding: 10px 12px;" onclick="resetCurrentCategory()">リセット</button>
-            </div>
+            <form style="display: flex; gap: 5px; align-items: center; margin-bottom: 15px; margin-right: 35px;" onsubmit="event.preventDefault(); saveCategoryName();">
+                <input type="text" id="cat-edit-title" class="cat-title-input" placeholder="カテゴリー名" enterkeyhint="done">
+                <button type="submit" class="btn btn-success" style="margin:0; padding: 10px 12px;">保存</button>
+                <button type="button" class="btn btn-secondary text-danger" style="margin:0; padding: 10px 12px;" onclick="resetCurrentCategory()">リセット</button>
+            </form>
             <div style="display:flex; gap:6px; margin-bottom: 12px;">
                 <button id="btn-modal-folder-rush" class="btn btn-rush" style="flex:1; margin:0; padding: 10px 4px; font-size: 0.78rem; white-space: nowrap;" onclick="startFolderRushFromEdit()">⚡ ラッシュ</button>
                 <button id="btn-modal-folder-quest" class="btn btn-quest" style="flex:1; margin:0; padding: 10px 4px; font-size: 0.78rem; white-space: nowrap;" onclick="startFolderQuestFromEdit()">🧭 クエスト</button>
                 <button id="btn-modal-folder-spell" class="btn btn-spell" style="flex:1; margin:0; padding: 10px 4px; font-size: 0.78rem; white-space: nowrap;" onclick="startFolderSpellFromEdit()">✍️ スペル</button>
             </div>
 
-            <div class="form-group" style="margin-top: 0;">
+            <form id="word-form" class="form-group" style="margin-top: 0;" onsubmit="event.preventDefault(); handleAddWord(false);">
                 <h3 id="form-mode-title" class="text-sub" style="margin: 0 0 5px 0; font-size: 1.1rem;">新しい学習項目を追加</h3>
                 <input type="hidden" id="edit-id">
-                <input type="text" id="input-word" placeholder="学習項目を入力">
-                <input type="text" id="input-meaning" placeholder="意味を入力">
+                <input type="text" id="input-word" placeholder="学習項目を入力" enterkeyhint="next" onkeydown="if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); document.getElementById('input-meaning').focus(); }">
+                <input type="text" id="input-meaning" placeholder="意味を入力" enterkeyhint="done">
                 <div style="display:flex; gap:5px; margin-top:8px;">
-                    <button id="btn-save-word" class="btn btn-primary" onclick="handleAddWord(false)" style="flex:1; margin:0;">登録する</button>
-                    <button id="btn-cancel-edit" class="btn btn-secondary" style="flex:1; margin:0; display:none;" onclick="cancelEditMode()">取消</button>
+                    <button type="submit" id="btn-save-word" class="btn btn-primary" style="flex:1; margin:0;">登録する</button>
+                    <button type="button" id="btn-cancel-edit" class="btn btn-secondary" style="flex:1; margin:0; display:none;" onclick="cancelEditMode()">取消</button>
                 </div>
-            </div>
+            </form>
             <div class="form-group ai-import-box">
                 <h3 class="text-primary" style="margin: 0 0 5px 0; font-size: 1.1rem;">🤖 画像・PDFから自動生成</h3>
                 <p class="text-sub" style="font-size: 0.8rem; margin-bottom: 10px;">教科書や資料の画像・PDFを選ぶと、AIが単語と主な意味（2〜3つ）を自動抽出します。</p>
@@ -716,12 +743,12 @@
     <div id="quick-edit-modal" class="modal-overlay" style="z-index: 2500;">
         <div class="modal-content" style="min-height: auto; border-radius: 15px;">
             <button class="close-btn" onclick="closeQuickEdit()">×</button>
-            <div class="form-group" style="margin-top: 0; box-shadow: none;">
+            <form id="quick-edit-form" class="form-group" style="margin-top: 0; box-shadow: none;" onsubmit="event.preventDefault(); saveQuickEdit();">
                 <h3 class="text-primary" style="margin: 0 0 5px 0; font-size: 1.1rem;">現在のカードを編集</h3>
-                <input type="text" id="quick-edit-word">
-                <input type="text" id="quick-edit-meaning">
-                <button class="btn btn-success" style="width:100%; margin-top: 15px;" onclick="saveQuickEdit()">更新する</button>
-            </div>
+                <input type="text" id="quick-edit-word" enterkeyhint="next" onkeydown="if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); document.getElementById('quick-edit-meaning').focus(); }">
+                <input type="text" id="quick-edit-meaning" enterkeyhint="done">
+                <button type="submit" class="btn btn-success" style="width:100%; margin-top: 15px;">更新する</button>
+            </form>
         </div>
     </div>
 
@@ -842,11 +869,40 @@
             };
         }
 
+        function updateSyncStatusUI() {
+            const badge = document.getElementById('sync-status-badge');
+            if (!badge) return;
+            const pendingCount = dirtyWordUpdates.size + (userStats?.pendingSync ? 1 : 0);
+            badge.classList.remove('is-synced', 'is-syncing', 'is-pending', 'is-offline');
+
+            if (!navigator.onLine) {
+                badge.classList.add('is-offline');
+                badge.textContent = pendingCount > 0
+                    ? `● オフライン・未送信 ${pendingCount}件`
+                    : '● オフライン';
+            } else if (isFlushing || isSyncingUserStats) {
+                badge.classList.add('is-syncing');
+                badge.textContent = pendingCount > 0
+                    ? `● 同期中 (${pendingCount}件)...`
+                    : '● 同期中...';
+            } else if (pendingCount > 0) {
+                badge.classList.add('is-pending');
+                badge.textContent = `● 未送信 ${pendingCount}件`;
+            } else {
+                badge.classList.add('is-synced');
+                badge.textContent = '● 同期済';
+            }
+        }
+
         function savePendingUpdates() {
             const key = getPendingStorageKey();
-            if (!key) return;
+            if (!key) {
+                updateSyncStatusUI();
+                return;
+            }
             if (dirtyWordUpdates.size === 0) {
                 localStorage.removeItem(key);
+                updateSyncStatusUI();
                 return;
             }
             const obj = {};
@@ -854,6 +910,7 @@
                 obj[id] = serializePatch(patch);
             });
             localStorage.setItem(key, JSON.stringify(obj));
+            updateSyncStatusUI();
         }
 
         function restorePendingUpdatesToMemory() {
@@ -874,6 +931,7 @@
             } catch (e) {
                 console.warn("未送信データの復元に失敗しました:", e);
             }
+            updateSyncStatusUI();
         }
 
         function removePendingWord(id) {
@@ -891,12 +949,18 @@
 
         async function flushDirtyWords() {
             if (!currentUser || isFlushing || dirtyWordUpdates.size === 0) return;
+            if (!navigator.onLine) {
+                updateSyncStatusUI();
+                return;
+            }
             if (flushTimer) {
                 clearTimeout(flushTimer);
                 flushTimer = null;
             }
             isFlushing = true;
-            const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
+            updateSyncStatusUI();
+            const targetLang = currentLang;
+            const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
             const snapshot = Array.from(dirtyWordUpdates.entries());
 
             try {
@@ -908,19 +972,22 @@
                     }
                     await batch.commit();
 
-                    // コミット中に再更新されていないエントリだけキューから削除
-                    for (const [id, sentPatch] of chunk) {
-                        if (dirtyWordUpdates.get(id) === sentPatch) {
-                            dirtyWordUpdates.delete(id);
+                    if (currentLang === targetLang) {
+                        // コミット中に再更新されていないエントリだけキューから削除
+                        for (const [id, sentPatch] of chunk) {
+                            if (dirtyWordUpdates.get(id) === sentPatch) {
+                                dirtyWordUpdates.delete(id);
+                            }
                         }
+                        savePendingUpdates();
                     }
-                    savePendingUpdates();
                 }
             } catch (e) {
                 console.warn("バッチ同期に失敗しました（次回再送）:", e);
-                savePendingUpdates();
+                if (currentLang === targetLang) savePendingUpdates();
             } finally {
                 isFlushing = false;
+                updateSyncStatusUI();
             }
         }
 
@@ -957,6 +1024,7 @@
             updateUserStatsHUD();
             const lsKey = getUserStatsStorageKey();
             if (lsKey) localStorage.setItem(lsKey, JSON.stringify(nextStats));
+            updateSyncStatusUI();
         }
 
         function scheduleUserStatsSync(delayMs = 2500) {
@@ -969,11 +1037,16 @@
 
         async function flushUserStats() {
             if (!currentUser || !userStats || isSyncingUserStats || !userStats.pendingSync) return;
+            if (!navigator.onLine) {
+                updateSyncStatusUI();
+                return;
+            }
             if (userStatsSyncTimer) {
                 clearTimeout(userStatsSyncTimer);
                 userStatsSyncTimer = null;
             }
             isSyncingUserStats = true;
+            updateSyncStatusUI();
             const targetUid = currentUser.uid;
             const snapshot = {
                 totalBp: Number(userStats.totalBp) || 0,
@@ -999,7 +1072,8 @@
                 console.warn("userStatsのクラウド保存に失敗（ローカル保存済み）:", e);
             } finally {
                 isSyncingUserStats = false;
-                if (currentUser && currentUser.uid === targetUid && userStats && userStats.pendingSync) {
+                updateSyncStatusUI();
+                if (navigator.onLine && currentUser && currentUser.uid === targetUid && userStats && userStats.pendingSync) {
                     scheduleUserStatsSync(1500);
                 }
             }
@@ -1162,6 +1236,7 @@
                 console.warn("userStatsの読み込みエラー（ローカル値を使用）:", e);
             }
             updateUserStatsHUD();
+            updateSyncStatusUI();
             updateRushLaunchUI();
             updateQuestLaunchUI();
             updateSpellLaunchUI();
@@ -2294,6 +2369,10 @@
         function applyTheme(theme) {
             const isDark = theme === 'dark';
             document.body.classList.toggle('dark-mode', isDark);
+            const themeMeta = document.getElementById('theme-color-meta');
+            if (themeMeta) {
+                themeMeta.setAttribute('content', isDark ? '#0f172a' : '#f4f6f8');
+            }
             const btn = document.getElementById('btn-theme-toggle');
             if (btn) {
                 btn.textContent = isDark ? '☀️' : '🌙';
@@ -2347,6 +2426,7 @@
         await loadCategoryNames();
         await loadUserStats();
         await loadWords();
+        updateSyncStatusUI();
     } else {
         clearQuestAudioTimer();
         stopSpeech();
@@ -2366,6 +2446,7 @@
         activeSheetCategory = null;
         userStats = null;
         updateUserStatsHUD();
+        updateSyncStatusUI();
         showView('login-view'); // ログインしていない場合はログイン画面を表示
         wordsData = [];
         quizWords = [];
@@ -2411,6 +2492,7 @@
                 userStats = null;
                 updateUserStatsHUD();
                 dirtyWordUpdates.clear();
+                updateSyncStatusUI();
                 showBanner("ログアウト完了しました", "success");
             } catch (e) {
                 console.error(e);
@@ -2767,17 +2849,21 @@ async function resetCurrentCategory() {
         }
         async function loadWords() {
             if (!currentUser) return;
-            const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
+            const targetUid = currentUser.uid;
+            const targetLang = currentLang;
+            const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
             const suffix = langConfig.collectionSuffix;
             
             try {
-                const q = query(collection(db, suffix), where("uid", "==", currentUser.uid));
+                const q = query(collection(db, suffix), where("uid", "==", targetUid));
                 const snap = await getDocs(q);
+                if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
                 wordsData = [];
                 snap.forEach(d => {
                     wordsData.push(normalizeWord({ id: d.id, ...d.data() }));
                 });
             } catch (err) {
+                if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
                 console.error("単語データの読み込みに失敗しました:", err);
                 showBanner("単語データの読み込みに失敗しました", "error");
                 return;
@@ -2834,6 +2920,10 @@ async function resetCurrentCategory() {
             
             const hasData = quizWords.length > 0;
             document.getElementById('card-controls').style.display = hasData ? 'flex' : 'none';
+            const nextControls = document.getElementById('next-controls');
+            if (nextControls) nextControls.style.display = hasData ? 'flex' : 'none';
+            const emptyActions = document.getElementById('empty-card-actions');
+            if (emptyActions) emptyActions.style.display = hasData ? 'none' : 'flex';
             const metaHeader = document.getElementById('card-meta-header');
             if (metaHeader) metaHeader.style.visibility = hasData ? 'visible' : 'hidden';
 
@@ -2843,6 +2933,10 @@ async function resetCurrentCategory() {
                 document.getElementById('card-back-text').textContent = "";
                 const backWordEl = document.getElementById('card-back-word');
                 if (backWordEl) backWordEl.textContent = "";
+                const backAllBtn = document.getElementById('btn-empty-back-all');
+                if (backAllBtn) {
+                    backAllBtn.style.display = (currentMode !== 'all' && wordsData.length > 0) ? 'block' : 'none';
+                }
                 return;
             }
 
@@ -3131,6 +3225,7 @@ window.speakCard = speakCard;
                     });
                     showBanner("新しい学習項目を登録しました", "success");
                     wInput.value = ''; mInput.value = '';
+                    wInput.focus();
                 }
                 await loadWords();
             } catch (e) {
@@ -3469,18 +3564,70 @@ window.speakCard = speakCard;
         }
 
         async function handleLangChange(langKey) {
-            clearQuestAudioTimer();
-            stopSpeech();
-            rushLoop.abort();
-            questLoop.abort();
-            resetSpellState();
-            if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
-            if (userStatsSyncTimer) { clearTimeout(userStatsSyncTimer); userStatsSyncTimer = null; }
-            savePendingUpdates();
-            await flushDirtyWords();
-            await flushUserStats();
-            localStorage.setItem('selected_lang', langKey);
-            window.location.reload();
+            if (!langKey || langKey === currentLang) return;
+            const langSelectEl = document.getElementById('lang-select');
+            if (langSelectEl) langSelectEl.disabled = true;
+
+            try {
+                clearQuestAudioTimer();
+                stopSpeech();
+                rushLoop.abort();
+                questLoop.abort();
+                resetSpellState();
+                if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
+                if (userStatsSyncTimer) { clearTimeout(userStatsSyncTimer); userStatsSyncTimer = null; }
+                savePendingUpdates();
+                await flushDirtyWords();
+                await flushUserStats();
+
+                dirtyWordUpdates.clear();
+                currentLang = langKey;
+                localStorage.setItem('selected_lang', langKey);
+                if (langSelectEl) langSelectEl.value = currentLang;
+
+                const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
+                document.getElementById('study-title').textContent = langConfig.title;
+                document.getElementById('view-title').textContent = langConfig.title;
+                document.getElementById('input-word').placeholder = `学習項目を入力 (${langConfig.label})`;
+
+                document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+                closeCardMenu();
+                cancelEditMode();
+
+                wordsData = [];
+                quizWords = [];
+                currentIndex = 0;
+                currentMode = 'all';
+                currentCategorySubMode = 'cat-all';
+                customCatNames = {};
+                activeCategoryKey = null;
+                activeGameFolderKey = null;
+                activeEditCategory = 'cat_default';
+                activeSheetCategory = null;
+                currentRushCategoryKey = null;
+                currentQuestCategoryKey = null;
+                currentSpellCategoryKey = null;
+                currentRushQuestion = null;
+                currentQuestQuestion = null;
+                currentQuestWord = null;
+                showEmptyFolders = false;
+
+                const frontText = document.getElementById('card-front-text');
+                if (frontText) frontText.textContent = '読み込み中...';
+                showView('main-view');
+                updateUserStatsHUD();
+                updateSyncStatusUI();
+
+                if (!currentUser) return;
+                await loadCategoryNames();
+                if (currentLang !== langKey) return;
+                await loadWords();
+                if (currentLang !== langKey) return;
+                updateUserStatsHUD();
+                updateSyncStatusUI();
+            } finally {
+                if (langSelectEl) langSelectEl.disabled = false;
+            }
         }
 
         let activeMainTab = 'study';
@@ -3727,6 +3874,16 @@ window.speakCard = speakCard;
             savePendingUpdates();
             flushDirtyWords();
             flushUserStats();
+        });
+        window.addEventListener('online', () => {
+            updateSyncStatusUI();
+            if (currentUser) {
+                flushDirtyWords();
+                flushUserStats();
+            }
+        });
+        window.addEventListener('offline', () => {
+            updateSyncStatusUI();
         });
 
         document.addEventListener('click', (event) => {

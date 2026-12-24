@@ -1,5 +1,5 @@
 // sw.js
-const CACHE_NAME = 'english-pro-cache-v9'; 
+const CACHE_NAME = 'english-pro-cache-v10'; 
 const urlsToCache = [
     './',
     './index.html',
@@ -7,6 +7,7 @@ const urlsToCache = [
     './memoryEngine.js',
     './questionBuilder.js',
     './gameLoop.js',
+    './soundEffects.js',
     './manifest.json',
     './icon.png',
     'https://cdn.jsdelivr.net/npm/chart.js' 

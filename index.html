@@ -738,6 +738,11 @@
             getLogicalDateString,
             computeNextStreak
         } from "./gameLoop.js";
+        import {
+            unlockAudio,
+            playCorrectSound,
+            playWrongSound
+        } from "./soundEffects.js";
 
         // ==========================================
         // Firebase設定
@@ -1173,9 +1178,11 @@
                 document.getElementById('rush-combo').textContent = combo;
                 const fb = document.getElementById('rush-feedback-text');
                 if (isCorrect) {
+                    if (questListeningEnabled) playCorrectSound(combo);
                     fb.style.color = 'var(--success)';
                     fb.textContent = `⭕ +${pointsEarned}点${combo >= 2 ? ` (${combo}コンボ!)` : ''}`;
                 } else {
+                    if (questListeningEnabled) playWrongSound();
                     fb.style.color = 'var(--danger)';
                     fb.textContent = `❌ 不正解（コンボリセット）`;
                 }
@@ -1266,6 +1273,7 @@
                 return;
             }
 
+            if (questListeningEnabled) unlockAudio();
             currentRushCategoryKey = targetKey;
             activeCategoryKey = targetKey;
             closeModals();
@@ -1524,9 +1532,19 @@
 
                 const fb = document.getElementById('quest-feedback-text');
                 if (isCorrect) {
+                    if (questListeningEnabled) playCorrectSound(question.isRetry ? 2 : 1);
                     fb.style.color = 'var(--success)';
                     fb.textContent = question.isRetry ? '⭕ リベンジ達成！' : '⭕ 正解！';
                 } else {
+                    if (questListeningEnabled) {
+                        playWrongSound();
+                        const wordText = word.word;
+                        setTimeout(() => {
+                            if (currentQuestQuestion === question && questListeningEnabled) {
+                                speakText(wordText);
+                            }
+                        }, 220);
+                    }
                     fb.style.color = 'var(--danger)';
                     fb.textContent = `❌ 不正解（${word.word}：${correctAnswer}）`;
                 }
@@ -1635,6 +1653,7 @@
                 return;
             }
 
+            if (questListeningEnabled) unlockAudio();
             currentQuestCategoryKey = targetKey;
             activeCategoryKey = targetKey;
             closeModals();
@@ -1931,6 +1950,7 @@
             inputEl.readOnly = true;
 
             if (isCorrect) {
+                if (questListeningEnabled) playCorrectSound(1);
                 inputEl.className = 'spell-input is-correct';
                 fb.style.color = 'var(--success)';
                 if (isRetry) {
@@ -1950,6 +1970,7 @@
                     fb.textContent = '⭕ 正解！ (+15 BP)';
                 }
             } else {
+                if (questListeningEnabled) playWrongSound();
                 inputEl.className = 'spell-input is-wrong';
                 fb.style.color = 'var(--danger)';
                 if (!spellMistakeMap.has(spellCurrentWord.id)) {
@@ -1974,7 +1995,12 @@
             submitBtn.className = 'btn btn-primary';
 
             if (questListeningEnabled) {
-                speakText(spellCurrentQuestion.audioText);
+                const audioText = spellCurrentQuestion.audioText;
+                setTimeout(() => {
+                    if (spellAwaitingNext && questListeningEnabled && spellCurrentQuestion?.audioText === audioText) {
+                        speakText(audioText);
+                    }
+                }, 220);
             }
         }
 
@@ -2106,6 +2132,7 @@
                 return;
             }
 
+            if (questListeningEnabled) unlockAudio();
             resetSpellState();
             currentSpellCategoryKey = targetKey;
             activeCategoryKey = targetKey;

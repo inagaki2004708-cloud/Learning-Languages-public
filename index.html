@@ -710,7 +710,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, doc, updateDoc, deleteDoc, getDoc, setDoc, writeBatch } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-lite.js";
+        import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, doc, updateDoc, deleteDoc, getDoc, setDoc, writeBatch, deleteField } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-lite.js";
         import { LANGUAGES } from "./languages.js";
         import {
             BUCKET_META,
@@ -2190,6 +2190,10 @@
         onAuthStateChanged(auth, async (user) => {
     if (user) {
         currentUser = user;
+        document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+        customCatNames = {};
+        activeEditCategory = 'cat_default';
+        activeSheetCategory = null;
         showView('main-view'); // ログインしている場合はメイン画面を表示
         switchMainTab('study');
         const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
@@ -2206,8 +2210,13 @@
         rushLoop.abort();
         questLoop.abort();
         resetSpellState();
+        document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
         currentUser = null;
+        customCatNames = {};
+        activeCategoryKey = null;
         activeGameFolderKey = null;
+        activeEditCategory = 'cat_default';
+        activeSheetCategory = null;
         userStats = null;
         updateUserStatsHUD();
         showView('login-view'); // ログインしていない場合はログイン画面を表示
@@ -2239,8 +2248,12 @@
                 resetSpellState();
                 await flushDirtyWords();
                 await signOut(auth);
+                document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+                customCatNames = {};
                 activeCategoryKey = null;
                 activeGameFolderKey = null;
+                activeEditCategory = 'cat_default';
+                activeSheetCategory = null;
                 currentRushCategoryKey = null;
                 currentQuestCategoryKey = null;
                 currentSpellCategoryKey = null;
@@ -2255,12 +2268,23 @@
         }
 
         async function loadCategoryNames() {
-            if (!currentUser) return;
+            customCatNames = {};
+            if (!currentUser) {
+                renderFolders();
+                return;
+            }
+            const targetUid = currentUser.uid;
+            const targetLang = currentLang;
             try {
-                const docRef = doc(db, "categorySettings", currentUser.uid + "_" + currentLang);
+                const docRef = doc(db, "categorySettings", `${targetUid}_${targetLang}`);
                 const snap = await getDoc(docRef);
-                if(snap.exists()) { customCatNames = snap.data().names || {}; }
-            } catch(e) { console.warn("カテゴリ名の読み込みエラー"); }
+                if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
+                customCatNames = snap.exists() ? (snap.data().names || {}) : {};
+            } catch (e) {
+                console.warn("カテゴリ名の読み込みエラー", e);
+                if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
+                customCatNames = {};
+            }
             renderFolders();
         }
 
@@ -2273,13 +2297,25 @@
         async function saveCategoryName() {
             if (!currentUser) { showBanner("ログインが必要です", "error"); return; }
             const newName = document.getElementById('cat-edit-title').value.trim();
-            if(!newName) return;
-            customCatNames[activeEditCategory] = newName;
+            if (!newName) return;
+            const targetUid = currentUser.uid;
+            const targetLang = currentLang;
+            const targetCat = activeEditCategory;
             try {
-                await setDoc(doc(db, "categorySettings", currentUser.uid + "_" + currentLang), { names: customCatNames }, { merge: true });
-                renderFolders();
+                await setDoc(
+                    doc(db, "categorySettings", `${targetUid}_${targetLang}`),
+                    { uid: targetUid, names: { [targetCat]: newName } },
+                    { merge: true }
+                );
+                if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                    customCatNames[targetCat] = newName;
+                    renderFolders();
+                }
                 showBanner("カテゴリー名を変更しました", "success");
-            } catch(e) { showBanner("保存に失敗しました", "error"); }
+            } catch (e) {
+                console.error(e);
+                showBanner("保存に失敗しました", "error");
+            }
         }
 async function resetCurrentCategory() {
             if (!currentUser) { showBanner("ログインが必要です", "error"); return; }
@@ -2301,9 +2337,18 @@ async function resetCurrentCategory() {
                 }
 
                 // 3. カスタムカテゴリ名があれば設定から削除（デフォルト名に戻す）
-                if (customCatNames[activeEditCategory]) {
-                    delete customCatNames[activeEditCategory];
-                    await setDoc(doc(db, "categorySettings", currentUser.uid + "_" + currentLang), { names: customCatNames }, { merge: true });
+                const targetUid = currentUser.uid;
+                const targetLang = currentLang;
+                const targetCat = activeEditCategory;
+                if (customCatNames[targetCat]) {
+                    await setDoc(
+                        doc(db, "categorySettings", `${targetUid}_${targetLang}`),
+                        { names: { [targetCat]: deleteField() } },
+                        { merge: true }
+                    );
+                    if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                        delete customCatNames[targetCat];
+                    }
                 }
 
                 showBanner("カテゴリーを初期化しました", "success");

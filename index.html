@@ -273,6 +273,20 @@
         .sheet-action-btn.is-primary { background: var(--primary); color: white; border-color: transparent; }
         .sheet-action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
         .sheet-action-icon { font-size: 1.15rem; line-height: 1; }
+
+        /* 追加機能用スタイル（方向切替・要復習バッジ・スワイプ・AIプレビュー） */
+        .bottom-tab-btn { position: relative; }
+        .tab-due-badge { position: absolute; top: 2px; right: 20%; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 0.65rem; font-weight: bold; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; pointer-events: none; }
+        .btn-card-dir { height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--btn-sec-border); background: var(--btn-sec-bg); color: var(--btn-sec-text); font-size: 0.72rem; font-weight: bold; cursor: pointer; white-space: nowrap; }
+        .btn-card-dir.is-reversed { background: var(--primary-soft); color: var(--primary-text); border-color: var(--primary-border); }
+        .card-container.is-swiping .card-inner { transition: none; }
+        .card-container.is-swipe-right .card-front, .card-container.is-swipe-right .card-back { border-color: var(--success); box-shadow: 0 0 0 2px var(--success); }
+        .card-container.is-swipe-left .card-front, .card-container.is-swipe-left .card-back { border-color: var(--danger); box-shadow: 0 0 0 2px var(--danger); }
+        .ai-preview-row { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 10px; padding: 10px; margin-bottom: 8px; display: flex; align-items: flex-start; gap: 8px; }
+        .ai-preview-row.is-dup { opacity: 0.72; }
+        .ai-preview-fields { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+        .ai-preview-fields input { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 0.88rem; background: var(--bg-surface); color: var(--text-main); user-select: text; -webkit-user-select: text; }
+        .ai-preview-dup-tag { font-size: 0.68rem; color: var(--warn-text); background: var(--warn-bg); padding: 1px 6px; border-radius: 8px; font-weight: bold; align-self: flex-start; }
     </style>
 </head>
 <body>
@@ -324,15 +338,18 @@
                         <span id="card-progress-text" class="card-progress-pill">0 / 0 語</span>
                         <span id="card-bucket-badge" class="card-bucket-badge" style="display:none;"></span>
                     </div>
-                    <div class="card-menu-wrap">
+                    <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                        <button type="button" id="btn-card-dir-toggle" class="btn-card-dir" onclick="toggleCardDirection()">単語 → 意味</button>
+                        <div class="card-menu-wrap">
                         <button type="button" id="btn-card-menu" class="btn-card-menu" aria-label="カード操作メニュー" onclick="toggleCardMenu(event)">⋯</button>
                         <div id="card-action-menu" class="card-action-menu">
                             <button type="button" class="card-menu-item" onclick="closeCardMenu(); editCurrentCard();">✏️ このカードを編集</button>
                             <button type="button" class="card-menu-item" onclick="closeCardMenu(); openMoveCategoryModal();">📁 カテゴリを移動</button>
                             <button type="button" class="card-menu-item is-danger" onclick="closeCardMenu(); deleteCurrentCard();">🗑️ このカードを削除</button>
                         </div>
-                    </div>
-                </div>
+                     </div>
+                  </div>
+              </div>
 
                 <div class="card-container" id="word-card" onclick="toggleAnswer()">
                     <div class="card-inner">
@@ -424,6 +441,7 @@
 
     <nav id="bottom-tab-bar" class="bottom-tab-bar" aria-label="メインナビゲーション">
         <button type="button" id="tab-btn-study" class="bottom-tab-btn is-active" onclick="switchMainTab('study')">
+            <span id="study-due-badge" class="tab-due-badge" style="display:none;">0</span>
             <span class="tab-icon">📖</span>
             <span>学習</span>
         </button>
@@ -506,7 +524,7 @@
                 <div id="quest-prompt-text" class="rush-prompt-text"></div>
                 <div id="quest-listening-box" class="quest-listening-box">
                     <div class="quest-listen-icon">🎧</div>
-                    <div style="font-size: 0.85rem; font-weight: bold; color: #856404; margin-top: 8px;">今回つまずいた単語（リベンジ対象）</div>
+                    <div style="font-size: 0.85rem; font-weight: bold; color: var(--warn-text); margin-top: 8px;">音声を聴いて意味を選んでください</div>
                 </div>
                 <button class="btn btn-secondary" id="btn-quest-replay-audio" onclick="speakQuestPrompt()" style="padding: 5px 14px; font-size: 0.82rem; border-radius: 20px; margin: 12px 0 0 0;">🔊 音声を再生</button>
             </div>
@@ -707,10 +725,27 @@
         </div>
     </div>
 
+    <div id="modal-ai-preview" class="modal-overlay" style="z-index: 2600;">
+        <div class="modal-content">
+            <button class="close-btn" onclick="cancelAiPreview()">×</button>
+            <h2 class="text-main" style="margin: 0 0 6px 0; font-size: 1.2rem;">抽出結果の確認</h2>
+            <p class="text-muted" id="ai-preview-summary" style="font-size: 0.82rem; margin: 0 0 10px 0;"></p>
+            <div style="display:flex; gap:6px; margin-bottom:10px;">
+                <button type="button" class="btn btn-secondary" style="flex:1; margin:0; padding:8px; font-size:0.8rem;" onclick="toggleAllAiPreview(true)">すべて選択</button>
+                <button type="button" class="btn btn-secondary" style="flex:1; margin:0; padding:8px; font-size:0.8rem;" onclick="toggleAllAiPreview(false)">すべて解除</button>
+            </div>
+            <div id="ai-preview-list" class="word-list" style="margin-top:0; flex:1; overflow-y:auto;"></div>
+            <div style="display:flex; gap:8px; margin-top:12px;">
+                <button type="button" class="btn btn-secondary" style="flex:1; margin:0;" onclick="cancelAiPreview()">キャンセル</button>
+                <button type="button" id="btn-confirm-ai-import" class="btn btn-primary" style="flex:2; margin:0;" onclick="confirmAiImport()">選択した項目を登録</button>
+            </div>
+        </div>
+    </div>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, getDocs, query, where, orderBy, doc, updateDoc, deleteDoc, getDoc, setDoc, writeBatch, deleteField } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-lite.js";
+        import { getFirestore, collection, addDoc, getDocs, query, where, doc, updateDoc, deleteDoc, getDoc, setDoc, writeBatch, deleteField } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-lite.js";
         import { LANGUAGES } from "./languages.js";
         import {
             BUCKET_META,
@@ -785,7 +820,8 @@
         }
 
         function getLastCardStorageKey() {
-            return `last_card_id_${currentLang}_${currentMode}_${activeCategoryKey || 'all'}`;
+            const uid = currentUser ? currentUser.uid : 'guest';
+            return `last_card_id_${uid}_${currentLang}_${currentMode}_${activeCategoryKey || 'all'}`;
         }
 
         function serializePatch(patch) {
@@ -864,19 +900,22 @@
             const snapshot = Array.from(dirtyWordUpdates.entries());
 
             try {
-                const batch = writeBatch(db);
-                for (const [id, patch] of snapshot) {
-                    batch.update(doc(db, langConfig.collectionSuffix, id), patch);
-                }
-                await batch.commit();
-
-                // コミット中に再更新されていないエントリだけキューから削除
-                for (const [id, sentPatch] of snapshot) {
-                    if (dirtyWordUpdates.get(id) === sentPatch) {
-                        dirtyWordUpdates.delete(id);
+                for (let i = 0; i < snapshot.length; i += 450) {
+                    const chunk = snapshot.slice(i, i + 450);
+                    const batch = writeBatch(db);
+                    for (const [id, patch] of chunk) {
+                        batch.update(doc(db, langConfig.collectionSuffix, id), patch);
                     }
+                    await batch.commit();
+
+                    // コミット中に再更新されていないエントリだけキューから削除
+                    for (const [id, sentPatch] of chunk) {
+                        if (dirtyWordUpdates.get(id) === sentPatch) {
+                            dirtyWordUpdates.delete(id);
+                        }
+                    }
+                    savePendingUpdates();
                 }
-                savePendingUpdates();
             } catch (e) {
                 console.warn("バッチ同期に失敗しました（次回再送）:", e);
                 savePendingUpdates();
@@ -895,13 +934,107 @@
             return currentUser ? `user_stats_${currentUser.uid}` : null;
         }
 
+        let userStatsSyncTimer = null;
+        let isSyncingUserStats = false;
+
+        function getCardBpCounterKey() {
+            return currentUser ? `card_bp_counter_${currentUser.uid}` : null;
+        }
+
         function createDefaultUserStats() {
             return {
                 totalBp: 0,
                 streakDays: 0,
                 lastStudyDate: null,
-                byLang: {}
+                byLang: {},
+                updatedAt: 0,
+                pendingSync: false
             };
+        }
+
+        function saveUserStatsLocal(nextStats) {
+            userStats = nextStats;
+            updateUserStatsHUD();
+            const lsKey = getUserStatsStorageKey();
+            if (lsKey) localStorage.setItem(lsKey, JSON.stringify(nextStats));
+        }
+
+        function scheduleUserStatsSync(delayMs = 2500) {
+            if (userStatsSyncTimer) clearTimeout(userStatsSyncTimer);
+            userStatsSyncTimer = setTimeout(() => {
+                userStatsSyncTimer = null;
+                flushUserStats();
+            }, delayMs);
+        }
+
+        async function flushUserStats() {
+            if (!currentUser || !userStats || isSyncingUserStats || !userStats.pendingSync) return;
+            if (userStatsSyncTimer) {
+                clearTimeout(userStatsSyncTimer);
+                userStatsSyncTimer = null;
+            }
+            isSyncingUserStats = true;
+            const targetUid = currentUser.uid;
+            const snapshot = {
+                totalBp: Number(userStats.totalBp) || 0,
+                streakDays: Number(userStats.streakDays) || 0,
+                lastStudyDate: userStats.lastStudyDate || null,
+                byLang: userStats.byLang || {},
+                updatedAt: Number(userStats.updatedAt) || Date.now()
+            };
+            try {
+                await setDoc(doc(db, "userStats", targetUid), {
+                    totalBp: snapshot.totalBp,
+                    streakDays: snapshot.streakDays,
+                    lastStudyDate: snapshot.lastStudyDate,
+                    byLang: snapshot.byLang,
+                    updatedAt: new Date(snapshot.updatedAt)
+                }, { merge: true });
+                if (currentUser && currentUser.uid === targetUid && userStats && userStats.updatedAt === snapshot.updatedAt) {
+                    userStats.pendingSync = false;
+                    const lsKey = getUserStatsStorageKey();
+                    if (lsKey) localStorage.setItem(lsKey, JSON.stringify(userStats));
+                }
+            } catch (e) {
+                console.warn("userStatsのクラウド保存に失敗（ローカル保存済み）:", e);
+            } finally {
+                isSyncingUserStats = false;
+                if (currentUser && currentUser.uid === targetUid && userStats && userStats.pendingSync) {
+                    scheduleUserStatsSync(1500);
+                }
+            }
+        }
+
+        function recordCardStudyProgress() {
+            if (!currentUser) return { bpEarned: 0 };
+            if (!userStats) userStats = createDefaultUserStats();
+
+            const logicalDate = getLogicalDateString();
+            const counterKey = getCardBpCounterKey();
+            let count = counterKey ? (Number(localStorage.getItem(counterKey)) || 0) : 0;
+            count += 1;
+
+            let bpEarned = 0;
+            if (count >= 10) {
+                count = 0;
+                bpEarned = 5;
+            }
+            if (counterKey) localStorage.setItem(counterKey, String(count));
+
+            const needStreakUpdate = userStats.lastStudyDate !== logicalDate;
+            if (!needStreakUpdate && bpEarned === 0) return { bpEarned: 0 };
+
+            const nextStats = {
+                ...userStats,
+                totalBp: (Number(userStats.totalBp) || 0) + bpEarned,
+                streakDays: needStreakUpdate ? computeNextStreak(userStats, logicalDate) : (Number(userStats.streakDays) || 0),
+                lastStudyDate: logicalDate,
+                updatedAt: Date.now(),
+                pendingSync: true
+            };
+            saveUserStatsLocal(nextStats);
+            scheduleUserStatsSync(bpEarned > 0 ? 500 : 2500);
+            return { bpEarned };
         }
 
         function getLangStats(langKey = currentLang) {
@@ -983,27 +1116,47 @@
 
         async function loadUserStats() {
             if (!currentUser) return;
+            const targetUid = currentUser.uid;
             userStats = createDefaultUserStats();
             const lsKey = getUserStatsStorageKey();
             const cached = lsKey ? localStorage.getItem(lsKey) : null;
             if (cached) {
                 try {
-                    userStats = { ...createDefaultUserStats(), ...JSON.parse(cached) };
+                    const parsed = JSON.parse(cached);
+                    userStats = {
+                        ...createDefaultUserStats(),
+                        ...parsed,
+                        updatedAt: toMillis(parsed.updatedAt) || 0,
+                        pendingSync: Boolean(parsed.pendingSync)
+                    };
                 } catch (e) {
                     console.warn("userStatsキャッシュの読み込みに失敗:", e);
                 }
             }
             try {
-                const snap = await getDoc(doc(db, "userStats", currentUser.uid));
+                const snap = await getDoc(doc(db, "userStats", targetUid));
+                if (!currentUser || currentUser.uid !== targetUid) return;
                 if (snap.exists()) {
                     const data = snap.data();
-                    userStats = {
-                        totalBp: Number(data.totalBp) || 0,
-                        streakDays: Number(data.streakDays) || 0,
-                        lastStudyDate: data.lastStudyDate || null,
-                        byLang: data.byLang || {}
-                    };
-                    if (lsKey) localStorage.setItem(lsKey, JSON.stringify(userStats));
+                    const cloudUpdatedAt = toMillis(data.updatedAt) || 0;
+                    const localUpdatedAt = Number(userStats.updatedAt) || 0;
+                    if (!userStats.pendingSync && cloudUpdatedAt >= localUpdatedAt) {
+                        userStats = {
+                            totalBp: Number(data.totalBp) || 0,
+                            streakDays: Number(data.streakDays) || 0,
+                            lastStudyDate: data.lastStudyDate || null,
+                            byLang: data.byLang || {},
+                            updatedAt: cloudUpdatedAt,
+                            pendingSync: false
+                        };
+                        if (lsKey) localStorage.setItem(lsKey, JSON.stringify(userStats));
+                    } else if (userStats.pendingSync || localUpdatedAt > cloudUpdatedAt) {
+                        userStats.pendingSync = true;
+                        flushUserStats();
+                    }
+                } else if (userStats.pendingSync || userStats.totalBp > 0 || userStats.lastStudyDate) {
+                    userStats.pendingSync = true;
+                    flushUserStats();
                 }
             } catch (e) {
                 console.warn("userStatsの読み込みエラー（ローカル値を使用）:", e);
@@ -1043,27 +1196,12 @@
                 byLang: {
                     ...(userStats.byLang || {}),
                     [currentLang]: nextLang
-                }
+                },
+                updatedAt: Date.now(),
+                pendingSync: true
             };
-            userStats = nextStats;
-            updateUserStatsHUD();
-
-            const lsKey = getUserStatsStorageKey();
-            if (lsKey) localStorage.setItem(lsKey, JSON.stringify(nextStats));
-
-            try {
-                await setDoc(doc(db, "userStats", currentUser.uid), {
-                    totalBp: nextStats.totalBp,
-                    streakDays: nextStats.streakDays,
-                    lastStudyDate: nextStats.lastStudyDate,
-                    byLang: {
-                        [currentLang]: nextLang
-                    },
-                    updatedAt: new Date()
-                }, { merge: true });
-            } catch (e) {
-                console.warn("userStatsのクラウド保存に失敗（ローカル保存済み）:", e);
-            }
+            saveUserStatsLocal(nextStats);
+            await flushUserStats();
 
             return { isNewFolderBest };
         }
@@ -1416,27 +1554,12 @@
                 byLang: {
                     ...(userStats.byLang || {}),
                     [currentLang]: nextLang
-                }
+                },
+                updatedAt: Date.now(),
+                pendingSync: true
             };
-            userStats = nextStats;
-            updateUserStatsHUD();
-
-            const lsKey = getUserStatsStorageKey();
-            if (lsKey) localStorage.setItem(lsKey, JSON.stringify(nextStats));
-
-            try {
-                await setDoc(doc(db, "userStats", currentUser.uid), {
-                    totalBp: nextStats.totalBp,
-                    streakDays: nextStats.streakDays,
-                    lastStudyDate: nextStats.lastStudyDate,
-                    byLang: {
-                        [currentLang]: nextLang
-                    },
-                    updatedAt: new Date()
-                }, { merge: true });
-            } catch (e) {
-                console.warn("quest userStatsのクラウド保存に失敗（ローカル保存済み）:", e);
-            }
+            saveUserStatsLocal(nextStats);
+            await flushUserStats();
         }
 
         const questLoop = new QuestGameLoop({
@@ -1810,27 +1933,12 @@
                 byLang: {
                     ...(userStats.byLang || {}),
                     [currentLang]: nextLang
-                }
+                },
+                updatedAt: Date.now(),
+                pendingSync: true
             };
-            userStats = nextStats;
-            updateUserStatsHUD();
-
-            const lsKey = getUserStatsStorageKey();
-            if (lsKey) localStorage.setItem(lsKey, JSON.stringify(nextStats));
-
-            try {
-                await setDoc(doc(db, "userStats", currentUser.uid), {
-                    totalBp: nextStats.totalBp,
-                    streakDays: nextStats.streakDays,
-                    lastStudyDate: nextStats.lastStudyDate,
-                    byLang: {
-                        [currentLang]: nextLang
-                    },
-                    updatedAt: new Date()
-                }, { merge: true });
-            } catch (e) {
-                console.warn("spell userStatsのクラウド保存に失敗（ローカル保存済み）:", e);
-            }
+            saveUserStatsLocal(nextStats);
+            await flushUserStats();
         }
 
         function getMaxHintReveal(hintBase) {
@@ -2214,8 +2322,16 @@
             langSelect.value = currentLang;
         }
 
+        let lastAuthUid = null;
+
         onAuthStateChanged(auth, async (user) => {
     if (user) {
+        if (lastAuthUid !== user.uid) {
+            if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
+            if (userStatsSyncTimer) { clearTimeout(userStatsSyncTimer); userStatsSyncTimer = null; }
+            dirtyWordUpdates.clear();
+        }
+        lastAuthUid = user.uid;
         currentUser = user;
         document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
         customCatNames = {};
@@ -2237,6 +2353,10 @@
         rushLoop.abort();
         questLoop.abort();
         resetSpellState();
+        if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
+        if (userStatsSyncTimer) { clearTimeout(userStatsSyncTimer); userStatsSyncTimer = null; }
+        dirtyWordUpdates.clear();
+        lastAuthUid = null;
         document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
         currentUser = null;
         customCatNames = {};
@@ -2273,7 +2393,11 @@
                 rushLoop.abort();
                 questLoop.abort();
                 resetSpellState();
+                if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
+                if (userStatsSyncTimer) { clearTimeout(userStatsSyncTimer); userStatsSyncTimer = null; }
+                savePendingUpdates();
                 await flushDirtyWords();
+                await flushUserStats();
                 await signOut(auth);
                 document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
                 customCatNames = {};
@@ -2356,11 +2480,19 @@ async function resetCurrentCategory() {
             const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
             
             try {
-                // 2. 該当カテゴリに属するFirebase上の単語データをすべて削除（未送信キューからも除去）
+                // 2. 該当カテゴリに属するFirebase上の単語データを一括削除（未送信キューからも除去）
                 const targetWords = wordsData.filter(w => w.category === activeEditCategory);
                 for (const item of targetWords) {
-                    removePendingWord(item.id);
-                    await deleteDoc(doc(db, langConfig.collectionSuffix, item.id));
+                    dirtyWordUpdates.delete(item.id);
+                }
+                savePendingUpdates();
+                for (let i = 0; i < targetWords.length; i += 450) {
+                    const batch = writeBatch(db);
+                    const chunk = targetWords.slice(i, i + 450);
+                    chunk.forEach(item => {
+                        batch.delete(doc(db, langConfig.collectionSuffix, item.id));
+                    });
+                    await batch.commit();
                 }
 
                 // 3. カスタムカテゴリ名があれば設定から削除（デフォルト名に戻す）
@@ -2407,6 +2539,7 @@ async function resetCurrentCategory() {
             }
             if (!apiKey) {
                 showBanner("Gemini APIキーを入力してください", "error");
+                event.target.value = '';
                 return;
             }
             localStorage.setItem('gemini_api_key', apiKey);
@@ -2425,47 +2558,136 @@ async function resetCurrentCategory() {
                 const uniqueExtracted = [];
                 const seenInAi = new Set();
                 for (const item of extractedWords) {
-                    const normalized = item.word.trim().toLowerCase();
-                    if (!seenInAi.has(normalized)) {
+                    const normalized = String(item?.word ?? '').trim().toLowerCase();
+                    if (normalized && !seenInAi.has(normalized)) {
                         seenInAi.add(normalized);
                         uniqueExtracted.push(item);
                     }
                 }
 
-                // ▼ 【追加】すでに現在のカテゴリーに登録されている単語のセットを作成
+                // 既存単語との重複フラグを付与し、登録前プレビューを表示
                 const currentCatWords = wordsData.filter(w => w.category === activeEditCategory);
                 const existingWordSet = new Set(currentCatWords.map(w => w.word.trim().toLowerCase()));
+                aiPreviewItems = uniqueExtracted.map(item => {
+                    const w = String(item.word || '').trim();
+                    const m = String(item.meaning || '').trim();
+                    return { word: w, meaning: m, isDuplicate: existingWordSet.has(w.toLowerCase()) };
+                }).filter(item => item.word && item.meaning);
 
-                const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
-                let addedCount = 0;
-
-                for (const item of uniqueExtracted) {
-                    const normalized = item.word.trim().toLowerCase();
-                    
-                    // 既存の単語と被っていなければFirestoreに登録
-                    if (!existingWordSet.has(normalized)) {
-                        await addDoc(collection(db, langConfig.collectionSuffix), {
-                            uid: currentUser.uid,
-                            word: item.word.trim(),
-                            meaning: item.meaning.trim(),
-                            ...createInitialMemoryFields(),
-                            category: activeEditCategory,
-                            createdAt: new Date(),
-                            updatedAt: new Date()
-                        });
-                        existingWordSet.add(normalized); // 同一ファイル内での重複も防ぐ
-                        addedCount++;
-                    }
+                if (aiPreviewItems.length === 0) {
+                    throw new Error("有効な単語を検出できませんでした。");
                 }
-
-                showBanner(`${addedCount}件の単語を自動登録しました（重複分は除外）`, "success");
-                await loadWords();
+                openAiPreviewModal();
             } catch (e) {
                 console.error(e);
                 showBanner("AI解析に失敗しました: " + e.message, "error");
             } finally {
                 document.getElementById('ai-loading').style.display = 'none';
                 event.target.value = '';
+            }
+        }
+
+        let aiPreviewItems = [];
+
+        function openAiPreviewModal() {
+            const listEl = document.getElementById('ai-preview-list');
+            const summaryEl = document.getElementById('ai-preview-summary');
+            if (!listEl || !summaryEl) return;
+
+            const dupCount = aiPreviewItems.filter(it => it.isDuplicate).length;
+            summaryEl.textContent = `${aiPreviewItems.length}件抽出（既存重複 ${dupCount}件は初期OFF）— 編集・選択後に登録してください`;
+            listEl.innerHTML = '';
+
+            aiPreviewItems.forEach((item, idx) => {
+                const row = document.createElement('div');
+                row.className = 'ai-preview-row' + (item.isDuplicate ? ' is-dup' : '');
+                row.innerHTML = `
+                    <input type="checkbox" class="ai-preview-check" data-idx="${idx}" ${item.isDuplicate ? '' : 'checked'} style="margin-top:8px; width:18px; height:18px; flex-shrink:0;">
+                    <div class="ai-preview-fields">
+                        ${item.isDuplicate ? '<span class="ai-preview-dup-tag">登録済</span>' : ''}
+                        <input type="text" class="ai-preview-word" value="${escapeHtml(item.word)}" placeholder="単語">
+                        <input type="text" class="ai-preview-meaning" value="${escapeHtml(item.meaning)}" placeholder="意味">
+                    </div>
+                `;
+                listEl.appendChild(row);
+            });
+
+            document.getElementById('modal-ai-preview').style.display = 'flex';
+            history.pushState({ modal: true }, '', '');
+        }
+
+        function toggleAllAiPreview(checked) {
+            document.querySelectorAll('#ai-preview-list .ai-preview-check').forEach(cb => {
+                cb.checked = Boolean(checked);
+            });
+        }
+
+        let skipNextPopstate = false;
+
+        function cancelAiPreview() {
+            const modal = document.getElementById('modal-ai-preview');
+            const isOpen = modal && modal.style.display === 'flex';
+            if (modal) modal.style.display = 'none';
+            aiPreviewItems = [];
+            if (isOpen && history.state && history.state.modal) {
+                skipNextPopstate = true;
+                history.back();
+            }
+        }
+
+        async function confirmAiImport() {
+            if (!currentUser) { showBanner("ログインが必要です", "error"); return; }
+            const rows = document.querySelectorAll('#ai-preview-list .ai-preview-row');
+            const toAdd = [];
+            const seen = new Set();
+
+            rows.forEach(row => {
+                const cb = row.querySelector('.ai-preview-check');
+                if (!cb || !cb.checked) return;
+                const w = (row.querySelector('.ai-preview-word')?.value || '').trim();
+                const m = (row.querySelector('.ai-preview-meaning')?.value || '').trim();
+                const norm = w.toLowerCase();
+                if (!w || !m || seen.has(norm)) return;
+                seen.add(norm);
+                toAdd.push({ word: w, meaning: m });
+            });
+
+            if (toAdd.length === 0) {
+                showBanner("登録する項目を1件以上選択してください", "error");
+                return;
+            }
+
+            const btn = document.getElementById('btn-confirm-ai-import');
+            if (btn) btn.disabled = true;
+            const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
+            const now = new Date();
+
+            try {
+                for (let i = 0; i < toAdd.length; i += 450) {
+                    const batch = writeBatch(db);
+                    const chunk = toAdd.slice(i, i + 450);
+                    chunk.forEach(item => {
+                        const ref = doc(collection(db, langConfig.collectionSuffix));
+                        batch.set(ref, {
+                            uid: currentUser.uid,
+                            word: item.word,
+                            meaning: item.meaning,
+                            ...createInitialMemoryFields(),
+                            category: activeEditCategory,
+                            createdAt: now,
+                            updatedAt: now
+                        });
+                    });
+                    await batch.commit();
+                }
+                cancelAiPreview();
+                showBanner(`${toAdd.length}件の単語を一括登録しました`, "success");
+                await loadWords();
+            } catch (e) {
+                console.error(e);
+                showBanner("一括登録に失敗しました: " + e.message, "error");
+            } finally {
+                if (btn) btn.disabled = false;
             }
         }
         function openCategoryEdit(key, skipPushState = false) {
@@ -2528,12 +2750,15 @@ async function resetCurrentCategory() {
             });
 
             if (!response.ok) {
-                const errJson = await response.json();
-                throw new Error(errJson.error?.message || 'APIリクエストに失敗しました');
+                const errJson = await response.json().catch(() => ({}));
+                throw new Error(errJson.error?.message || `APIリクエストに失敗しました (HTTP ${response.status})`);
             }
 
             const data = await response.json();
-            const textResponse = data.candidates[0].content.parts[0].text;
+            const textResponse = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!textResponse) {
+                throw new Error("AIからテキスト応答を取得できませんでした。");
+            }
             const jsonMatch = textResponse.match(/\[[\s\S]*\]/);
             if (!jsonMatch) {
                 throw new Error("AIからのレスポンスをJSON形式にパースできませんでした。");
@@ -2546,19 +2771,16 @@ async function resetCurrentCategory() {
             const suffix = langConfig.collectionSuffix;
             
             try {
-                const q = query(collection(db, suffix), where("uid", "==", currentUser.uid), orderBy("createdAt", "desc"));
+                const q = query(collection(db, suffix), where("uid", "==", currentUser.uid));
                 const snap = await getDocs(q);
                 wordsData = [];
                 snap.forEach(d => {
                     wordsData.push(normalizeWord({ id: d.id, ...d.data() }));
                 });
             } catch (err) {
-                const fallbackQ = query(collection(db, suffix), where("uid", "==", currentUser.uid));
-                const snap = await getDocs(fallbackQ);
-                wordsData = [];
-                snap.forEach(d => {
-                    wordsData.push(normalizeWord({ id: d.id, ...d.data() }));
-                });
+                console.error("単語データの読み込みに失敗しました:", err);
+                showBanner("単語データの読み込みに失敗しました", "error");
+                return;
             }
 
             // 未送信の記憶度更新があればメモリに上書き復元し、裏で再送を試みる
@@ -2567,7 +2789,11 @@ async function resetCurrentCategory() {
                 scheduleFlush(500);
             }
             
-            wordsData.sort((a, b) => catKeys.indexOf(a.category) - catKeys.indexOf(b.category));
+            wordsData.sort((a, b) => {
+                const catDiff = catKeys.indexOf(a.category) - catKeys.indexOf(b.category);
+                if (catDiff !== 0) return catDiff;
+                return (toMillis(b.createdAt) || 0) - (toMillis(a.createdAt) || 0);
+            });
             if (!activeGameFolderKey) {
                 activeGameFolderKey = catKeys.find(k => wordsData.some(w => w.category === k)) || 'cat_default';
             }
@@ -2582,8 +2808,27 @@ async function resetCurrentCategory() {
             }
         }
 
+        let cardDirection = localStorage.getItem('card_direction') || 'word_to_meaning';
+        let suppressNextCardClick = false;
+
+        function updateCardDirectionButton() {
+            const btn = document.getElementById('btn-card-dir-toggle');
+            if (!btn) return;
+            const reversed = cardDirection === 'meaning_to_word';
+            btn.textContent = reversed ? '意味 → 単語' : '単語 → 意味';
+            btn.classList.toggle('is-reversed', reversed);
+        }
+
+        function toggleCardDirection() {
+            cardDirection = cardDirection === 'word_to_meaning' ? 'meaning_to_word' : 'word_to_meaning';
+            localStorage.setItem('card_direction', cardDirection);
+            updateCardDirectionButton();
+            renderCard();
+        }
+
         function renderCard() {
             closeCardMenu();
+            updateCardDirectionButton();
             const card = document.getElementById('word-card');
             card.classList.remove('flipped');
             
@@ -2621,13 +2866,18 @@ async function resetCurrentCategory() {
                 badgeEl.style.color = bucket === 'fading' ? '#333' : 'white';
             }
 
-            document.getElementById('card-front-text').textContent = current.word;
-            document.getElementById('card-back-text').textContent = current.meaning;
+            const isReversed = cardDirection === 'meaning_to_word';
+            document.getElementById('card-front-text').textContent = isReversed ? current.meaning : current.word;
+            document.getElementById('card-back-text').textContent = isReversed ? current.word : current.meaning;
             const backWordEl = document.getElementById('card-back-word');
-            if (backWordEl) backWordEl.textContent = current.word;
+            if (backWordEl) backWordEl.textContent = isReversed ? current.meaning : current.word;
         }
 
         function toggleAnswer() {
+            if (suppressNextCardClick) {
+                suppressNextCardClick = false;
+                return;
+            }
             closeCardMenu();
             if (quizWords.length === 0) return;
             const card = document.getElementById('word-card');
@@ -2651,15 +2901,17 @@ async function resetCurrentCategory() {
             dirtyWordUpdates.set(current.id, patch);
             savePendingUpdates();
             scheduleFlush(dirtyWordUpdates.size >= 5 ? 200 : 2500);
+            const { bpEarned } = recordCardStudyProgress();
 
             updateChart();
             renderFolders();
             const newBucket = classifyWord(current, nowMs);
             const scoreDisplay = Math.round(computeEffectiveMemory(current, nowMs));
+            const bpSuffix = bpEarned > 0 ? ` (+${bpEarned} BP!)` : '';
             showBanner(
                 status === 'correct'
-                    ? `正解 ⭕ (${BUCKET_META[newBucket].label} / 記憶度${scoreDisplay}%)`
-                    : `不正解 ❌ (${BUCKET_META[newBucket].label} / 記憶度${scoreDisplay}%)`,
+                    ? `正解 ⭕ (${BUCKET_META[newBucket].label} / 記憶度${scoreDisplay}%)${bpSuffix}`
+                    : `不正解 ❌ (${BUCKET_META[newBucket].label} / 記憶度${scoreDisplay}%)${bpSuffix}`,
                 status === 'correct' ? "success" : "error"
             );
 
@@ -2721,7 +2973,9 @@ function stopSpeech() {
 function speakCard(side) {
     if (quizWords.length === 0) return;
     const current = quizWords[currentIndex];
-    const textToSpeak = (side === 'front') ? current.word : current.meaning;
+    const isFront = side === 'front';
+    const speakWord = (cardDirection === 'word_to_meaning') ? isFront : !isFront;
+    const textToSpeak = speakWord ? current.word : current.meaning;
     speakText(textToSpeak);
 }
 
@@ -3010,6 +3264,19 @@ window.speakCard = speakCard;
             }
 
             renderGameFolderSelect();
+            updateReviewTabBadge();
+        }
+
+        function updateReviewTabBadge() {
+            const badge = document.getElementById('study-due-badge');
+            if (!badge) return;
+            const dueCount = currentUser ? filterByBucket(wordsData, 'due').length : 0;
+            if (dueCount > 0) {
+                badge.style.display = 'inline-flex';
+                badge.textContent = dueCount > 99 ? '99+' : String(dueCount);
+            } else {
+                badge.style.display = 'none';
+            }
         }
 
         function openFolderActions(key) {
@@ -3108,10 +3375,12 @@ window.speakCard = speakCard;
                         <span class="text-sub" style="font-size:0.9rem; display:inline-block; margin-top:3px;">${escapeHtml(item.meaning)}</span>
                     </div>
                     <div style="display:flex; flex-direction:column; gap:5px;">
-                        <button class="btn btn-secondary" style="padding:6px; font-size:0.75rem; margin:0;" onclick="editWord('${item.id}', '${escapeJs(item.word)}', '${escapeJs(item.meaning)}')">✏️編集</button>
-                        <button class="btn btn-danger" style="padding:6px; font-size:0.75rem; margin:0;" onclick="deleteWord('${item.id}')">🗑️削除</button>
+                        <button type="button" class="btn btn-secondary btn-word-edit" style="padding:6px; font-size:0.75rem; margin:0;">✏️編集</button>
+                        <button type="button" class="btn btn-danger btn-word-delete" style="padding:6px; font-size:0.75rem; margin:0;">🗑️削除</button>
                     </div>
                 `;
+                div.querySelector('.btn-word-edit').addEventListener('click', () => editWord(item.id, item.word, item.meaning));
+                div.querySelector('.btn-word-delete').addEventListener('click', () => deleteWord(item.id));
                 container.appendChild(div);
             });
         }
@@ -3205,7 +3474,11 @@ window.speakCard = speakCard;
             rushLoop.abort();
             questLoop.abort();
             resetSpellState();
+            if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
+            if (userStatsSyncTimer) { clearTimeout(userStatsSyncTimer); userStatsSyncTimer = null; }
+            savePendingUpdates();
             await flushDirtyWords();
+            await flushUserStats();
             localStorage.setItem('selected_lang', langKey);
             window.location.reload();
         }
@@ -3330,6 +3603,10 @@ window.speakCard = speakCard;
        window.startFolderQuestFromSheet = startFolderQuestFromSheet;
        window.startFolderSpellFromSheet = startFolderSpellFromSheet;
        window.openCategoryEditFromSheet = openCategoryEditFromSheet;
+       window.cancelAiPreview = cancelAiPreview;
+       window.toggleAllAiPreview = toggleAllAiPreview;
+       window.confirmAiImport = confirmAiImport;
+       window.toggleCardDirection = toggleCardDirection;
         
         // ▼ カテゴリ学習用パラメータとヘルパー関数（フォルダ内5分類フィルタ）
         let activeCategoryKey = null;           // 選択中のカテゴリキー
@@ -3420,7 +3697,17 @@ window.speakCard = speakCard;
         window.setQuizMode = setQuizMode;
 
         // ▼ 【追加ここから】モーダルが開いている時のみ、バックボタンでモーダルを閉じる
-        window.addEventListener('popstate', (event) => {
+        window.addEventListener('popstate', () => {
+            if (skipNextPopstate) {
+                skipNextPopstate = false;
+                return;
+            }
+            const aiModal = document.getElementById('modal-ai-preview');
+            if (aiModal && aiModal.style.display === 'flex') {
+                aiModal.style.display = 'none';
+                aiPreviewItems = [];
+                return;
+            }
             const isModalOpen = Array.from(document.querySelectorAll('.modal-overlay')).some(m => m.style.display === 'flex');
             if (isModalOpen) {
                 document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
@@ -3433,16 +3720,123 @@ window.speakCard = speakCard;
             if (document.visibilityState === 'hidden') {
                 savePendingUpdates();
                 flushDirtyWords();
+                flushUserStats();
             }
         });
         window.addEventListener('pagehide', () => {
             savePendingUpdates();
             flushDirtyWords();
+            flushUserStats();
         });
 
         document.addEventListener('click', (event) => {
             if (!event.target.closest('.card-menu-wrap')) {
                 closeCardMenu();
+            }
+        });
+
+        // カード左右スワイプ操作（右＝正解 / 左＝不正解）
+        (() => {
+            const cardEl = document.getElementById('word-card');
+            if (!cardEl) return;
+            const innerEl = cardEl.querySelector('.card-inner');
+            let startX = 0;
+            let startY = 0;
+            let dx = 0;
+            let dy = 0;
+            let tracking = false;
+
+            cardEl.addEventListener('touchstart', (e) => {
+                if (quizWords.length === 0 || e.touches.length !== 1) return;
+                startX = e.touches[0].clientX;
+                startY = e.touches[0].clientY;
+                dx = 0;
+                dy = 0;
+                tracking = true;
+            }, { passive: true });
+
+            cardEl.addEventListener('touchmove', (e) => {
+                if (!tracking || e.touches.length !== 1) return;
+                dx = e.touches[0].clientX - startX;
+                dy = e.touches[0].clientY - startY;
+                if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) {
+                    e.preventDefault();
+                    cardEl.classList.add('is-swiping');
+                    const isFlipped = cardEl.classList.contains('flipped');
+                    if (innerEl) {
+                        innerEl.style.transform = `translateX(${dx}px) rotate(${dx * 0.04}deg)${isFlipped ? ' rotateY(180deg)' : ''}`;
+                    }
+                    cardEl.classList.toggle('is-swipe-right', dx >= 60);
+                    cardEl.classList.toggle('is-swipe-left', dx <= -60);
+                }
+            }, { passive: false });
+
+            const resetSwipe = () => {
+                tracking = false;
+                cardEl.classList.remove('is-swiping', 'is-swipe-right', 'is-swipe-left');
+                if (innerEl) innerEl.style.transform = '';
+                dx = 0;
+                dy = 0;
+            };
+
+            const finishSwipe = () => {
+                if (!tracking) return;
+                const finalDx = dx;
+                const finalDy = dy;
+                resetSwipe();
+                if (Math.abs(finalDx) >= 85 && Math.abs(finalDx) > Math.abs(finalDy) * 1.4) {
+                    suppressNextCardClick = true;
+                    setTimeout(() => { suppressNextCardClick = false; }, 350);
+                    setWordStatus(finalDx > 0 ? 'correct' : 'wrong');
+                }
+            };
+
+            cardEl.addEventListener('touchend', finishSwipe);
+            cardEl.addEventListener('touchcancel', resetSwipe);
+        })();
+
+        // PCキーボード操作（学習カード & 3択ミニゲーム）
+        document.addEventListener('keydown', (e) => {
+            if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+            const tag = e.target?.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+            const modalOpen = Array.from(document.querySelectorAll('.modal-overlay')).some(m => m.style.display === 'flex');
+            if (modalOpen) return;
+
+            const isVisible = (id) => document.getElementById(id)?.style.display === 'block';
+            const isNotHidden = (id) => {
+                const el = document.getElementById(id);
+                return el && el.style.display !== 'none';
+            };
+
+            if (isVisible('main-view') && activeMainTab === 'study' && quizWords.length > 0) {
+                if (e.code === 'Space' || e.code === 'Enter') {
+                    e.preventDefault();
+                    toggleAnswer();
+                } else if (e.code === 'ArrowRight') {
+                    e.preventDefault();
+                    setWordStatus('correct');
+                } else if (e.code === 'ArrowLeft') {
+                    e.preventDefault();
+                    setWordStatus('wrong');
+                } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+                    e.preventDefault();
+                    nextCard();
+                }
+            } else if (isVisible('rush-view') && isNotHidden('rush-playing-panel') && ['1', '2', '3'].includes(e.key)) {
+                const btn = document.querySelectorAll('#rush-choices .rush-choice-btn')[Number(e.key) - 1];
+                if (btn && !btn.disabled) btn.click();
+            } else if (isVisible('quest-view') && isNotHidden('quest-playing-panel')) {
+                if (['1', '2', '3'].includes(e.key)) {
+                    const btn = document.querySelectorAll('#quest-choices .rush-choice-btn')[Number(e.key) - 1];
+                    if (btn && !btn.disabled) btn.click();
+                } else if (e.code === 'Enter' || e.code === 'Space') {
+                    const nextWrap = document.getElementById('quest-next-wrap');
+                    if (nextWrap && nextWrap.style.display !== 'none') {
+                        e.preventDefault();
+                        advanceQuest();
+                    }
+                }
             }
         });
     </script>

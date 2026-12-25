@@ -1170,6 +1170,134 @@
         let flushTimer = null;
         let isFlushing = false;
 
+        // 読み取り上限対策: キャッシュTTL・429クールダウン・多重取得ガード
+        const READ_CACHE_TTL_MS = 10 * 60 * 1000; // 10分
+        const QUOTA_COOLDOWN_MS = 5 * 60 * 1000;  // 429発生時は5分間再試行を抑止
+        let firestoreQuotaBlockedUntil = 0;
+        let wordsFetchInFlight = null;
+
+        function isQuotaExceededError(err) {
+            const code = String(err?.code || '').toLowerCase();
+            const msg = String(err?.message || '').toLowerCase();
+            return code === 'resource-exhausted' || msg.includes('quota exceeded') || msg.includes('429');
+        }
+
+        function markQuotaBlocked(err) {
+            if (isQuotaExceededError(err)) {
+                firestoreQuotaBlockedUntil = Date.now() + QUOTA_COOLDOWN_MS;
+            }
+        }
+
+        function isQuotaBlocked() {
+            return Date.now() < firestoreQuotaBlockedUntil;
+        }
+
+        function getWordsCacheKey(uid, lang) {
+            return `words_cache_${uid}_${lang}`;
+        }
+
+        function loadWordsCache(uid, lang) {
+            try {
+                const raw = localStorage.getItem(getWordsCacheKey(uid, lang));
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || !Array.isArray(parsed.words)) return null;
+                const words = parsed.words.map(item => normalizeWord({
+                    ...item,
+                    createdAt: toDateOrValue(item.createdAt, false),
+                    updatedAt: toDateOrValue(item.updatedAt, false),
+                    lastReviewedAt: toDateOrValue(item.lastReviewedAt, true),
+                    lastWrongAt: toDateOrValue(item.lastWrongAt, true)
+                }));
+                return { words, cachedAt: Number(parsed.cachedAt) || 0 };
+            } catch (e) {
+                console.warn("単語キャッシュの読み込みに失敗しました:", e);
+                return null;
+            }
+        }
+
+        function saveWordsCache(uid, lang, items, cachedAt = null) {
+            try {
+                const key = getWordsCacheKey(uid, lang);
+                let effectiveCachedAt = cachedAt;
+                if (effectiveCachedAt === null) {
+                    try {
+                        const prev = JSON.parse(localStorage.getItem(key) || 'null');
+                        effectiveCachedAt = Number(prev?.cachedAt) || 0;
+                    } catch {
+                        effectiveCachedAt = 0;
+                    }
+                }
+                const serialized = items.map(item => serializeValueForJson(item));
+                localStorage.setItem(key, JSON.stringify({ cachedAt: effectiveCachedAt, words: serialized }));
+            } catch (e) {
+                console.warn("単語キャッシュの保存に失敗しました:", e);
+            }
+        }
+
+        function getCatCacheKey(uid, lang) {
+            return `cat_settings_cache_${uid}_${lang}`;
+        }
+
+        function loadCatCache(uid, lang) {
+            try {
+                const raw = localStorage.getItem(getCatCacheKey(uid, lang));
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || typeof parsed !== 'object') return null;
+                return {
+                    names: parsed.names && typeof parsed.names === 'object' ? parsed.names : {},
+                    order: Array.isArray(parsed.order) ? parsed.order : null,
+                    cachedAt: Number(parsed.cachedAt) || 0
+                };
+            } catch {
+                return null;
+            }
+        }
+
+        function saveCatCache(uid, lang, names, order, cachedAt = null) {
+            try {
+                const key = getCatCacheKey(uid, lang);
+                let effectiveCachedAt = cachedAt;
+                if (effectiveCachedAt === null) {
+                    try {
+                        const prev = JSON.parse(localStorage.getItem(key) || 'null');
+                        effectiveCachedAt = Number(prev?.cachedAt) || 0;
+                    } catch {
+                        effectiveCachedAt = 0;
+                    }
+                }
+                localStorage.setItem(key, JSON.stringify({ names: names || {}, order: Array.isArray(order) ? order : null, cachedAt: effectiveCachedAt }));
+            } catch (e) {
+                console.warn("カテゴリキャッシュの保存に失敗しました:", e);
+            }
+        }
+
+        function refreshWordsUI() {
+            syncCatKeys();
+            wordsData.sort((a, b) => {
+                const catDiff = catKeys.indexOf(a.category) - catKeys.indexOf(b.category);
+                if (catDiff !== 0) return catDiff;
+                return (toMillis(b.createdAt) || 0) - (toMillis(a.createdAt) || 0);
+            });
+            if (!activeGameFolderKey) {
+                activeGameFolderKey = catKeys.find(k => wordsData.some(w => w.category === k)) || 'cat_default';
+            }
+
+            setQuizMode(currentMode, null, { silent: true });
+            renderFolders();
+            if (document.getElementById('modal-cat-edit')?.style.display === 'flex') {
+                updateModalRushButton();
+                updateModalQuestButton();
+                updateModalSpellButton();
+                renderWordList();
+            }
+            if (document.getElementById('modal-word-search')?.style.display === 'flex') {
+                renderGlobalCatFilterOptions();
+                renderGlobalWordSearch();
+            }
+        }
+
         function getPendingStorageKey() {
             return currentUser ? `pending_word_updates_${currentUser.uid}_${currentLang}` : null;
         }
@@ -1277,7 +1405,7 @@
 
         async function flushDirtyWords() {
             if (!currentUser || isFlushing || dirtyWordUpdates.size === 0) return;
-            if (!navigator.onLine) {
+            if (!navigator.onLine || isQuotaBlocked()) {
                 updateSyncStatusUI();
                 return;
             }
@@ -1287,6 +1415,7 @@
             }
             isFlushing = true;
             updateSyncStatusUI();
+            const targetUid = currentUser.uid;
             const targetLang = currentLang;
             const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
             const snapshot = Array.from(dirtyWordUpdates.entries());
@@ -1300,7 +1429,7 @@
                     }
                     await batch.commit();
 
-                    if (currentLang === targetLang) {
+                    if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
                         // コミット中に再更新されていないエントリだけキューから削除
                         for (const [id, sentPatch] of chunk) {
                             if (dirtyWordUpdates.get(id) === sentPatch) {
@@ -1308,11 +1437,13 @@
                             }
                         }
                         savePendingUpdates();
+                        saveWordsCache(targetUid, targetLang, wordsData);
                     }
                 }
             } catch (e) {
+                markQuotaBlocked(e);
                 console.warn("バッチ同期に失敗しました（次回再送）:", e);
-                if (currentLang === targetLang) savePendingUpdates();
+                if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) savePendingUpdates();
             } finally {
                 isFlushing = false;
                 updateSyncStatusUI();
@@ -1365,7 +1496,7 @@
 
         async function flushUserStats() {
             if (!currentUser || !userStats || isSyncingUserStats || !userStats.pendingSync) return;
-            if (!navigator.onLine) {
+            if (!navigator.onLine || isQuotaBlocked()) {
                 updateSyncStatusUI();
                 return;
             }
@@ -1383,6 +1514,7 @@
                 byLang: userStats.byLang || {},
                 updatedAt: Number(userStats.updatedAt) || Date.now()
             };
+            let succeeded = false;
             try {
                 await setDoc(doc(db, "userStats", targetUid), {
                     totalBp: snapshot.totalBp,
@@ -1391,17 +1523,19 @@
                     byLang: snapshot.byLang,
                     updatedAt: new Date(snapshot.updatedAt)
                 }, { merge: true });
+                succeeded = true;
                 if (currentUser && currentUser.uid === targetUid && userStats && userStats.updatedAt === snapshot.updatedAt) {
                     userStats.pendingSync = false;
                     const lsKey = getUserStatsStorageKey();
                     if (lsKey) localStorage.setItem(lsKey, JSON.stringify(userStats));
                 }
             } catch (e) {
+                markQuotaBlocked(e);
                 console.warn("userStatsのクラウド保存に失敗（ローカル保存済み）:", e);
             } finally {
                 isSyncingUserStats = false;
                 updateSyncStatusUI();
-                if (navigator.onLine && currentUser && currentUser.uid === targetUid && userStats && userStats.pendingSync) {
+                if (succeeded && navigator.onLine && currentUser && currentUser.uid === targetUid && userStats && userStats.pendingSync) {
                     scheduleUserStatsSync(1500);
                 }
             }
@@ -1550,33 +1684,41 @@
                     console.warn("userStatsキャッシュの読み込みに失敗:", e);
                 }
             }
-            try {
-                const snap = await getDoc(doc(db, "userStats", targetUid));
-                if (!currentUser || currentUser.uid !== targetUid) return;
-                if (snap.exists()) {
-                    const data = snap.data();
-                    const cloudUpdatedAt = toMillis(data.updatedAt) || 0;
-                    const localUpdatedAt = Number(userStats.updatedAt) || 0;
-                    if (!userStats.pendingSync && cloudUpdatedAt >= localUpdatedAt) {
-                        userStats = {
-                            totalBp: Number(data.totalBp) || 0,
-                            streakDays: Number(data.streakDays) || 0,
-                            lastStudyDate: data.lastStudyDate || null,
-                            byLang: data.byLang || {},
-                            updatedAt: cloudUpdatedAt,
-                            pendingSync: false
-                        };
-                        if (lsKey) localStorage.setItem(lsKey, JSON.stringify(userStats));
-                    } else if (userStats.pendingSync || localUpdatedAt > cloudUpdatedAt) {
+            const fetchedAtKey = `user_stats_fetched_at_${targetUid}`;
+            const lastFetchedAt = Number(localStorage.getItem(fetchedAtKey)) || 0;
+            const hasFreshStatsCache = cached && lastFetchedAt > 0 && (Date.now() - lastFetchedAt < READ_CACHE_TTL_MS);
+
+            if (!hasFreshStatsCache && !isQuotaBlocked()) {
+                try {
+                    const snap = await getDoc(doc(db, "userStats", targetUid));
+                    if (!currentUser || currentUser.uid !== targetUid) return;
+                    localStorage.setItem(fetchedAtKey, String(Date.now()));
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        const cloudUpdatedAt = toMillis(data.updatedAt) || 0;
+                        const localUpdatedAt = Number(userStats.updatedAt) || 0;
+                        if (!userStats.pendingSync && cloudUpdatedAt >= localUpdatedAt) {
+                            userStats = {
+                                totalBp: Number(data.totalBp) || 0,
+                                streakDays: Number(data.streakDays) || 0,
+                                lastStudyDate: data.lastStudyDate || null,
+                                byLang: data.byLang || {},
+                                updatedAt: cloudUpdatedAt,
+                                pendingSync: false
+                            };
+                            if (lsKey) localStorage.setItem(lsKey, JSON.stringify(userStats));
+                        } else if (userStats.pendingSync || localUpdatedAt > cloudUpdatedAt) {
+                            userStats.pendingSync = true;
+                            flushUserStats();
+                        }
+                    } else if (userStats.pendingSync || userStats.totalBp > 0 || userStats.lastStudyDate) {
                         userStats.pendingSync = true;
                         flushUserStats();
                     }
-                } else if (userStats.pendingSync || userStats.totalBp > 0 || userStats.lastStudyDate) {
-                    userStats.pendingSync = true;
-                    flushUserStats();
+                } catch (e) {
+                    markQuotaBlocked(e);
+                    console.warn("userStatsの読み込みエラー（ローカル値を使用）:", e);
                 }
-            } catch (e) {
-                console.warn("userStatsの読み込みエラー（ローカル値を使用）:", e);
             }
             updateUserStatsHUD();
             updateSyncStatusUI();
@@ -2838,12 +2980,14 @@
 
         onAuthStateChanged(auth, async (user) => {
     if (user) {
-        if (lastAuthUid !== user.uid) {
-            if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
-            if (userStatsSyncTimer) { clearTimeout(userStatsSyncTimer); userStatsSyncTimer = null; }
-            dirtyWordUpdates.clear();
-            clearCardUndo();
+        if (lastAuthUid === user.uid) {
+            currentUser = user;
+            return;
         }
+        if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
+        if (userStatsSyncTimer) { clearTimeout(userStatsSyncTimer); userStatsSyncTimer = null; }
+        dirtyWordUpdates.clear();
+        clearCardUndo();
         lastAuthUid = user.uid;
         currentUser = user;
         dismissPendingConfirmSheet();
@@ -2995,7 +3139,7 @@
             }
         }
 
-        async function loadCategoryNames() {
+        async function loadCategoryNames({ force = false } = {}) {
             customCatNames = {};
             loadedCatOrder = null;
             syncCatKeys();
@@ -3005,6 +3149,19 @@
             }
             const targetUid = currentUser.uid;
             const targetLang = currentLang;
+            const cached = loadCatCache(targetUid, targetLang);
+            const hasFreshCatCache = cached && cached.cachedAt > 0 && (Date.now() - cached.cachedAt < READ_CACHE_TTL_MS);
+
+            if (cached) {
+                customCatNames = cached.names;
+                loadedCatOrder = cached.order;
+                syncCatKeys();
+                renderFolders();
+            }
+            if (!force && (hasFreshCatCache || isQuotaBlocked())) {
+                return;
+            }
+
             try {
                 const docRef = doc(db, "categorySettings", `${targetUid}_${targetLang}`);
                 const snap = await getDoc(docRef);
@@ -3012,13 +3169,17 @@
                 const data = snap.exists() ? snap.data() : {};
                 customCatNames = data.names || {};
                 loadedCatOrder = Array.isArray(data.order) ? data.order : null;
+                saveCatCache(targetUid, targetLang, customCatNames, loadedCatOrder, Date.now());
                 syncCatKeys();
             } catch (e) {
+                markQuotaBlocked(e);
                 console.warn("カテゴリ名の読み込みエラー", e);
                 if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
-                customCatNames = {};
-                loadedCatOrder = null;
-                syncCatKeys();
+                if (!cached) {
+                    customCatNames = {};
+                    loadedCatOrder = null;
+                    syncCatKeys();
+                }
             }
             renderFolders();
         }
@@ -3055,6 +3216,7 @@
                 if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
                     customCatNames[newKey] = rawName;
                     loadedCatOrder = nextOrder;
+                    saveCatCache(targetUid, targetLang, customCatNames, loadedCatOrder);
                     syncCatKeys();
                     if (inputEl) inputEl.value = '';
                     renderFolders();
@@ -3116,8 +3278,12 @@
                 );
 
                 if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                    const deletedIds = new Set(targetWords.map(item => item.id));
+                    wordsData = wordsData.filter(w => !deletedIds.has(w.id));
+                    saveWordsCache(targetUid, targetLang, wordsData);
                     delete customCatNames[targetCat];
                     loadedCatOrder = nextOrder;
+                    saveCatCache(targetUid, targetLang, customCatNames, loadedCatOrder);
                     syncCatKeys();
                     if (activeCategoryKey === targetCat) {
                         activeCategoryKey = null;
@@ -3134,7 +3300,9 @@
                 clearCardUndo();
                 closeModals();
                 showBanner(`「${catName}」を削除しました`, "success");
-                await loadWords();
+                if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                    refreshWordsUI();
+                }
             } catch (e) {
                 console.error(e);
                 showBanner("カテゴリーの削除に失敗しました", "error");
@@ -3156,6 +3324,7 @@
                 );
                 if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
                     customCatNames[targetCat] = newName;
+                    saveCatCache(targetUid, targetLang, customCatNames, loadedCatOrder);
                     renderFolders();
                     updateStudyContextChip();
                 }
@@ -3178,11 +3347,14 @@ async function resetCurrentCategory() {
             });
             if (!ok) return;
 
-            const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
+            const targetUid = currentUser.uid;
+            const targetLang = currentLang;
+            const targetCat = activeEditCategory;
+            const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
             
             try {
                 // 2. 該当カテゴリに属するFirebase上の単語データを一括削除（未送信キューからも除去）
-                const targetWords = wordsData.filter(w => w.category === activeEditCategory);
+                const targetWords = wordsData.filter(w => w.category === targetCat);
                 for (const item of targetWords) {
                     dirtyWordUpdates.delete(item.id);
                 }
@@ -3195,11 +3367,13 @@ async function resetCurrentCategory() {
                     });
                     await batch.commit();
                 }
+                if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                    const deletedIds = new Set(targetWords.map(item => item.id));
+                    wordsData = wordsData.filter(w => !deletedIds.has(w.id));
+                    saveWordsCache(targetUid, targetLang, wordsData);
+                }
 
                 // 3. カスタムカテゴリ名があれば設定から削除（デフォルト名に戻す）
-                const targetUid = currentUser.uid;
-                const targetLang = currentLang;
-                const targetCat = activeEditCategory;
                 if (customCatNames[targetCat]) {
                     await setDoc(
                         doc(db, "categorySettings", `${targetUid}_${targetLang}`),
@@ -3208,6 +3382,7 @@ async function resetCurrentCategory() {
                     );
                     if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
                         delete customCatNames[targetCat];
+                        saveCatCache(targetUid, targetLang, customCatNames, loadedCatOrder);
                     }
                 }
 
@@ -3217,9 +3392,10 @@ async function resetCurrentCategory() {
                 // 4. 入力欄や画面表示を更新
                 document.getElementById('cat-edit-title').value = getCatName(activeEditCategory);
                 cancelEditMode();
-                await loadWords();
-                renderFolders();
-                renderWordList();
+                if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                    refreshWordsUI();
+                    renderWordList();
+                }
                 updateStudyContextChip();
             } catch (e) {
                 console.error(e);
@@ -3346,30 +3522,42 @@ async function resetCurrentCategory() {
 
             const btn = document.getElementById('btn-confirm-ai-import');
             if (btn) btn.disabled = true;
-            const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
+            const targetUid = currentUser.uid;
+            const targetLang = currentLang;
+            const targetCat = activeEditCategory;
+            const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
             const now = new Date();
 
             try {
                 for (let i = 0; i < toAdd.length; i += 450) {
                     const batch = writeBatch(db);
                     const chunk = toAdd.slice(i, i + 450);
+                    const chunkDocs = [];
                     chunk.forEach(item => {
                         const ref = doc(collection(db, langConfig.collectionSuffix));
-                        batch.set(ref, {
-                            uid: currentUser.uid,
+                        const newDoc = {
+                            uid: targetUid,
                             word: item.word,
                             meaning: item.meaning,
                             ...createInitialMemoryFields(),
-                            category: activeEditCategory,
+                            category: targetCat,
                             createdAt: now,
                             updatedAt: now
-                        });
+                        };
+                        batch.set(ref, newDoc);
+                        chunkDocs.push(normalizeWord({ id: ref.id, ...newDoc }));
                     });
                     await batch.commit();
+                    if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                        wordsData.push(...chunkDocs);
+                        saveWordsCache(targetUid, targetLang, wordsData);
+                    }
                 }
                 cancelAiPreview();
                 showBanner(`${toAdd.length}件の単語を一括登録しました`, "success");
-                await loadWords();
+                if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                    refreshWordsUI();
+                }
             } catch (e) {
                 console.error(e);
                 showBanner("一括登録に失敗しました: " + e.message, "error");
@@ -3446,56 +3634,68 @@ async function resetCurrentCategory() {
             }
             return JSON.parse(jsonMatch[0]);
         }
-        async function loadWords() {
+        async function loadWords({ force = false } = {}) {
             if (!currentUser) return;
             const targetUid = currentUser.uid;
             const targetLang = currentLang;
-            const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
-            const suffix = langConfig.collectionSuffix;
-            
-            try {
-                const q = query(collection(db, suffix), where("uid", "==", targetUid));
-                const snap = await getDocs(q);
-                if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
-                wordsData = [];
-                snap.forEach(d => {
-                    wordsData.push(normalizeWord({ id: d.id, ...d.data() }));
-                });
-            } catch (err) {
-                if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
-                console.error("単語データの読み込みに失敗しました:", err);
-                showBanner("単語データの読み込みに失敗しました", "error");
+            const reqKey = `${targetUid}_${targetLang}`;
+
+            if (wordsFetchInFlight && wordsFetchInFlight.key === reqKey) {
+                return wordsFetchInFlight.promise;
+            }
+
+            const cached = loadWordsCache(targetUid, targetLang);
+            const hasFreshCache = cached && cached.cachedAt > 0 && (Date.now() - cached.cachedAt < READ_CACHE_TTL_MS);
+
+            if (cached) {
+                wordsData = cached.words;
+                restorePendingUpdatesToMemory();
+                if (dirtyWordUpdates.size > 0) scheduleFlush(500);
+                refreshWordsUI();
+            }
+
+            if (!force && (hasFreshCache || isQuotaBlocked())) {
                 return;
             }
 
-            // 未送信の記憶度更新があればメモリに上書き復元し、裏で再送を試みる
-            restorePendingUpdatesToMemory();
-            if (dirtyWordUpdates.size > 0) {
-                scheduleFlush(500);
-            }
-            
-            syncCatKeys();
-            wordsData.sort((a, b) => {
-                const catDiff = catKeys.indexOf(a.category) - catKeys.indexOf(b.category);
-                if (catDiff !== 0) return catDiff;
-                return (toMillis(b.createdAt) || 0) - (toMillis(a.createdAt) || 0);
-            });
-            if (!activeGameFolderKey) {
-                activeGameFolderKey = catKeys.find(k => wordsData.some(w => w.category === k)) || 'cat_default';
-            }
-            
-            setQuizMode(currentMode, null, { silent: true });
-            renderFolders();
-            if (document.getElementById('modal-cat-edit').style.display === 'flex') {
-                updateModalRushButton();
-                updateModalQuestButton();
-                updateModalSpellButton();
-                renderWordList();
-            }
-            if (document.getElementById('modal-word-search')?.style.display === 'flex') {
-                renderGlobalCatFilterOptions();
-                renderGlobalWordSearch();
-            }
+            const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
+            const suffix = langConfig.collectionSuffix;
+
+            const fetchPromise = (async () => {
+                try {
+                    const q = query(collection(db, suffix), where("uid", "==", targetUid));
+                    const snap = await getDocs(q);
+                    if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
+                    wordsData = [];
+                    snap.forEach(d => {
+                        wordsData.push(normalizeWord({ id: d.id, ...d.data() }));
+                    });
+                    saveWordsCache(targetUid, targetLang, wordsData, Date.now());
+                } catch (err) {
+                    markQuotaBlocked(err);
+                    if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
+                    console.error("単語データの読み込みに失敗しました:", err);
+                    showBanner(
+                        cached ? "通信上限のためキャッシュデータを表示しています" : "単語データの読み込みに失敗しました",
+                        "error"
+                    );
+                    if (!cached) return;
+                } finally {
+                    if (wordsFetchInFlight?.key === reqKey) {
+                        wordsFetchInFlight = null;
+                    }
+                }
+
+                // 未送信の記憶度更新があればメモリに上書き復元し、裏で再送を試みる
+                restorePendingUpdatesToMemory();
+                if (dirtyWordUpdates.size > 0) {
+                    scheduleFlush(500);
+                }
+                refreshWordsUI();
+            })();
+
+            wordsFetchInFlight = { key: reqKey, promise: fetchPromise };
+            return fetchPromise;
         }
 
         let cardDirection = localStorage.getItem('card_direction') || 'word_to_meaning';
@@ -3838,14 +4038,21 @@ window.speakCard = speakCard;
                 return;
             }
 
-            const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
+            const targetUid = currentUser.uid;
+            const targetLang = currentLang;
+            const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
+            const now = new Date();
             try {
                 await flushDirtyWords();
-                await updateDoc(doc(db, langConfig.collectionSuffix, target.id), { word: wVal, meaning: mVal, updatedAt: new Date() });
-                showBanner("カードを更新しました", "success");
-                clearCardUndo();
-                closeQuickEdit();
-                await loadWords();
+                await updateDoc(doc(db, langConfig.collectionSuffix, target.id), { word: wVal, meaning: mVal, updatedAt: now });
+                if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                    Object.assign(target, { word: wVal, meaning: mVal, updatedAt: now });
+                    saveWordsCache(targetUid, targetLang, wordsData);
+                    showBanner("カードを更新しました", "success");
+                    clearCardUndo();
+                    closeQuickEdit();
+                    refreshWordsUI();
+                }
             } catch (e) {
                 showBanner("更新に失敗しました", "error");
             }
@@ -3862,14 +4069,20 @@ window.speakCard = speakCard;
             });
             if (!ok) return;
 
-            const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
+            const targetUid = currentUser.uid;
+            const targetLang = currentLang;
+            const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
             try {
                 removePendingWord(current.id);
                 await flushDirtyWords();
                 await deleteDoc(doc(db, langConfig.collectionSuffix, current.id));
-                showBanner("カードを削除しました", "success");
-                clearCardUndo();
-                await loadWords();
+                if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                    wordsData = wordsData.filter(w => w.id !== current.id);
+                    saveWordsCache(targetUid, targetLang, wordsData);
+                    showBanner("カードを削除しました", "success");
+                    clearCardUndo();
+                    refreshWordsUI();
+                }
             } catch(e) {
                 showBanner("削除処理に失敗しました", "error");
             }
@@ -3916,14 +4129,21 @@ window.speakCard = speakCard;
                 : quizWords[currentIndex];
             if (!target) return;
 
-            const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
+            const targetUid = currentUser.uid;
+            const targetLang = currentLang;
+            const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
+            const now = new Date();
             try {
                 await flushDirtyWords();
-                await updateDoc(doc(db, langConfig.collectionSuffix, target.id), { category: newCategoryKey, updatedAt: new Date() });
-                showBanner(`「${getCatName(newCategoryKey)}」へ移動しました`, "success");
-                clearCardUndo();
-                closeMoveCategoryModal();
-                await loadWords();
+                await updateDoc(doc(db, langConfig.collectionSuffix, target.id), { category: newCategoryKey, updatedAt: now });
+                if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                    Object.assign(target, { category: newCategoryKey, updatedAt: now });
+                    saveWordsCache(targetUid, targetLang, wordsData);
+                    showBanner(`「${getCatName(newCategoryKey)}」へ移動しました`, "success");
+                    clearCardUndo();
+                    closeMoveCategoryModal();
+                    refreshWordsUI();
+                }
             } catch (e) {
                 showBanner("カテゴリの移動に失敗しました", "error");
             }
@@ -3960,30 +4180,46 @@ window.speakCard = speakCard;
                 return;
             }
 
+            const targetUid = currentUser.uid;
+            const targetLang = currentLang;
+            const targetCat = activeEditCategory;
+            const now = new Date();
             try {
                 await flushDirtyWords();
                 if (isEditMode) {
                     const id = editId;
                     await updateDoc(doc(db, langConfig.collectionSuffix, id), {
-                        word: wVal, meaning: mVal, updatedAt: new Date()
+                        word: wVal, meaning: mVal, updatedAt: now
                     });
+                    if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                        const target = wordsData.find(w => w.id === id);
+                        if (target) Object.assign(target, { word: wVal, meaning: mVal, updatedAt: now });
+                        saveWordsCache(targetUid, targetLang, wordsData);
+                    }
                     showBanner("項目情報を更新しました", "success");
                     cancelEditMode();
                 } else {
-                    await addDoc(collection(db, langConfig.collectionSuffix), {
-                        uid: currentUser.uid,
+                    const newDoc = {
+                        uid: targetUid,
                         word: wVal,
                         meaning: mVal,
                         ...createInitialMemoryFields(),
-                        category: activeEditCategory,
-                        createdAt: new Date(),
-                        updatedAt: new Date()
-                    });
+                        category: targetCat,
+                        createdAt: now,
+                        updatedAt: now
+                    };
+                    const docRef = await addDoc(collection(db, langConfig.collectionSuffix), newDoc);
+                    if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                        wordsData.push(normalizeWord({ id: docRef.id, ...newDoc }));
+                        saveWordsCache(targetUid, targetLang, wordsData);
+                    }
                     showBanner("新しい学習項目を登録しました", "success");
                     wInput.value = ''; mInput.value = '';
                     wInput.focus();
                 }
-                await loadWords();
+                if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                    refreshWordsUI();
+                }
             } catch (e) {
                 showBanner("データの保存に失敗しました", "error");
             }
@@ -4025,14 +4261,20 @@ window.speakCard = speakCard;
                 isDanger: true
             });
             if (!ok) return;
-            const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
+            const targetUid = currentUser.uid;
+            const targetLang = currentLang;
+            const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
             try {
                 removePendingWord(id);
                 await flushDirtyWords();
                 await deleteDoc(doc(db, langConfig.collectionSuffix, id));
-                showBanner("学習項目を削除しました", "success");
-                if (lastCardUndo?.wordId === id) clearCardUndo();
-                await loadWords();
+                if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                    wordsData = wordsData.filter(w => w.id !== id);
+                    saveWordsCache(targetUid, targetLang, wordsData);
+                    showBanner("学習項目を削除しました", "success");
+                    if (lastCardUndo?.wordId === id) clearCardUndo();
+                    refreshWordsUI();
+                }
             } catch (e) { showBanner("削除処理に失敗しました", "error"); }
         }
 
@@ -5176,30 +5418,42 @@ window.speakCard = speakCard;
                     );
                     Object.assign(customCatNames, catNamePatch);
                     if (orderChanged) loadedCatOrder = nextOrder;
+                    saveCatCache(currentUser.uid, currentLang, customCatNames, loadedCatOrder);
                     syncCatKeys();
                 }
 
+                const targetUid = currentUser.uid;
+                const targetLang = currentLang;
                 for (let i = 0; i < toAdd.length; i += 450) {
                     const batch = writeBatch(db);
                     const chunk = toAdd.slice(i, i + 450);
+                    const chunkDocs = [];
                     chunk.forEach(item => {
                         const ref = doc(collection(db, langConfig.collectionSuffix));
-                        batch.set(ref, {
+                        const newDoc = {
                             ...createInitialMemoryFields(),
                             ...item.extra,
-                            uid: currentUser.uid,
+                            uid: targetUid,
                             word: item.word,
                             meaning: item.meaning,
                             category: item.category,
                             createdAt: item.extra.createdAt || dateNow,
                             updatedAt: dateNow
-                        });
+                        };
+                        batch.set(ref, newDoc);
+                        chunkDocs.push(normalizeWord({ id: ref.id, ...newDoc }));
                     });
                     await batch.commit();
+                    if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                        wordsData.push(...chunkDocs);
+                        saveWordsCache(targetUid, targetLang, wordsData);
+                    }
                 }
 
                 showBanner(`${toAdd.length}件をインポートしました（スキップ ${skipCount}件）`, "success");
-                await loadWords();
+                if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                    refreshWordsUI();
+                }
                 renderImportTargetCategories();
             } catch (e) {
                 console.error(e);

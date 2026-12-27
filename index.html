@@ -1143,6 +1143,24 @@
         let activeEditCategory = 'cat_default';
         let isEditMode = false;
 
+        function normalizeWordKey(word) {
+            return String(word ?? '')
+                .normalize('NFKC')
+                .trim()
+                .replace(/\s+/g, ' ')
+                .toLowerCase();
+        }
+
+        function isDuplicateWordInCategory(categoryKey, word, excludeId = null) {
+            const targetKey = normalizeWordKey(word);
+            if (!targetKey) return false;
+            return wordsData.some(w =>
+                w.category === categoryKey &&
+                normalizeWordKey(w.word) === targetKey &&
+                (!excludeId || w.id !== excludeId)
+            );
+        }
+
         function syncCatKeys() {
             const base = Array.isArray(loadedCatOrder) ? loadedCatOrder : DEFAULT_CAT_KEYS;
             const next = ['cat_default'];
@@ -3424,11 +3442,11 @@ async function resetCurrentCategory() {
                     throw new Error("単語を検出できませんでした。");
                 }
 
-                // ▼ 【追加】AIが抽出した配列内での重複を排除（最初に出現したものを優先）
+                // AIが抽出した配列内での重複を排除（最初に出現したものを優先）
                 const uniqueExtracted = [];
                 const seenInAi = new Set();
                 for (const item of extractedWords) {
-                    const normalized = String(item?.word ?? '').trim().toLowerCase();
+                    const normalized = normalizeWordKey(item?.word);
                     if (normalized && !seenInAi.has(normalized)) {
                         seenInAi.add(normalized);
                         uniqueExtracted.push(item);
@@ -3436,12 +3454,15 @@ async function resetCurrentCategory() {
                 }
 
                 // 既存単語との重複フラグを付与し、登録前プレビューを表示
-                const currentCatWords = wordsData.filter(w => w.category === activeEditCategory);
-                const existingWordSet = new Set(currentCatWords.map(w => w.word.trim().toLowerCase()));
+                const existingWordSet = new Set(
+                    wordsData
+                        .filter(w => w.category === activeEditCategory)
+                        .map(w => normalizeWordKey(w.word))
+                );
                 aiPreviewItems = uniqueExtracted.map(item => {
                     const w = String(item.word || '').trim();
                     const m = String(item.meaning || '').trim();
-                    return { word: w, meaning: m, isDuplicate: existingWordSet.has(w.toLowerCase()) };
+                    return { word: w, meaning: m, isDuplicate: existingWordSet.has(normalizeWordKey(w)) };
                 }).filter(item => item.word && item.meaning);
 
                 if (aiPreviewItems.length === 0) {
@@ -3465,20 +3486,34 @@ async function resetCurrentCategory() {
             if (!listEl || !summaryEl) return;
 
             const dupCount = aiPreviewItems.filter(it => it.isDuplicate).length;
-            summaryEl.textContent = `${aiPreviewItems.length}件抽出（既存重複 ${dupCount}件は初期OFF）— 編集・選択後に登録してください`;
+            summaryEl.textContent = `${aiPreviewItems.length}件抽出（既存重複 ${dupCount}件は登録不可）— 編集・選択後に登録してください`;
             listEl.innerHTML = '';
+
+            const syncRowDuplicateState = (row) => {
+                const wordInput = row.querySelector('.ai-preview-word');
+                const cb = row.querySelector('.ai-preview-check');
+                const tag = row.querySelector('.ai-preview-dup-tag');
+                const isDup = isDuplicateWordInCategory(activeEditCategory, wordInput?.value || '');
+                row.classList.toggle('is-dup', isDup);
+                if (tag) tag.style.display = isDup ? 'inline-block' : 'none';
+                if (cb) {
+                    cb.disabled = isDup;
+                    if (isDup) cb.checked = false;
+                }
+            };
 
             aiPreviewItems.forEach((item, idx) => {
                 const row = document.createElement('div');
                 row.className = 'ai-preview-row' + (item.isDuplicate ? ' is-dup' : '');
                 row.innerHTML = `
-                    <input type="checkbox" class="ai-preview-check" data-idx="${idx}" ${item.isDuplicate ? '' : 'checked'} style="margin-top:8px; width:18px; height:18px; flex-shrink:0;">
+                    <input type="checkbox" class="ai-preview-check" data-idx="${idx}" ${item.isDuplicate ? 'disabled' : 'checked'} style="margin-top:8px; width:18px; height:18px; flex-shrink:0;">
                     <div class="ai-preview-fields">
-                        ${item.isDuplicate ? '<span class="ai-preview-dup-tag">登録済</span>' : ''}
+                        <span class="ai-preview-dup-tag" style="display:${item.isDuplicate ? 'inline-block' : 'none'};">登録済</span>
                         <input type="text" class="ai-preview-word" value="${escapeHtml(item.word)}" placeholder="単語">
                         <input type="text" class="ai-preview-meaning" value="${escapeHtml(item.meaning)}" placeholder="意味">
                     </div>
                 `;
+                row.querySelector('.ai-preview-word')?.addEventListener('input', () => syncRowDuplicateState(row));
                 listEl.appendChild(row);
             });
 
@@ -3487,7 +3522,7 @@ async function resetCurrentCategory() {
 
         function toggleAllAiPreview(checked) {
             document.querySelectorAll('#ai-preview-list .ai-preview-check').forEach(cb => {
-                cb.checked = Boolean(checked);
+                cb.checked = Boolean(checked) && !cb.disabled;
             });
         }
 
@@ -3500,31 +3535,46 @@ async function resetCurrentCategory() {
 
         async function confirmAiImport() {
             if (!currentUser) { showBanner("ログインが必要です", "error"); return; }
+            const targetUid = currentUser.uid;
+            const targetLang = currentLang;
+            const targetCat = activeEditCategory;
             const rows = document.querySelectorAll('#ai-preview-list .ai-preview-row');
+            const existingSet = new Set(
+                wordsData
+                    .filter(w => w.category === targetCat)
+                    .map(w => normalizeWordKey(w.word))
+            );
             const toAdd = [];
             const seen = new Set();
+            let skipCount = 0;
 
             rows.forEach(row => {
                 const cb = row.querySelector('.ai-preview-check');
-                if (!cb || !cb.checked) return;
+                if (!cb || !cb.checked || cb.disabled) return;
                 const w = (row.querySelector('.ai-preview-word')?.value || '').trim();
                 const m = (row.querySelector('.ai-preview-meaning')?.value || '').trim();
-                const norm = w.toLowerCase();
-                if (!w || !m || seen.has(norm)) return;
+                const norm = normalizeWordKey(w);
+                if (!w || !m) return;
+                if (existingSet.has(norm) || seen.has(norm)) {
+                    skipCount++;
+                    return;
+                }
                 seen.add(norm);
                 toAdd.push({ word: w, meaning: m });
             });
 
             if (toAdd.length === 0) {
-                showBanner("登録する項目を1件以上選択してください", "error");
+                showBanner(
+                    skipCount > 0
+                        ? `登録対象がありません（重複スキップ ${skipCount}件）`
+                        : "登録する項目を1件以上選択してください",
+                    "error"
+                );
                 return;
             }
 
             const btn = document.getElementById('btn-confirm-ai-import');
             if (btn) btn.disabled = true;
-            const targetUid = currentUser.uid;
-            const targetLang = currentLang;
-            const targetCat = activeEditCategory;
             const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
             const now = new Date();
 
@@ -3554,7 +3604,12 @@ async function resetCurrentCategory() {
                     }
                 }
                 cancelAiPreview();
-                showBanner(`${toAdd.length}件の単語を一括登録しました`, "success");
+                showBanner(
+                    skipCount > 0
+                        ? `${toAdd.length}件を一括登録しました（重複スキップ ${skipCount}件）`
+                        : `${toAdd.length}件の単語を一括登録しました`,
+                    "success"
+                );
                 if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
                     refreshWordsUI();
                 }
@@ -4031,12 +4086,7 @@ window.speakCard = speakCard;
             const mVal = document.getElementById('quick-edit-meaning').value.trim();
             if (!wVal || !mVal) { showBanner("入力してください", "error"); return; }
 
-            const isDuplicate = wordsData.some(w =>
-                w.category === target.category &&
-                w.word.trim().toLowerCase() === wVal.toLowerCase() &&
-                w.id !== target.id
-            );
-            if (isDuplicate) {
+            if (isDuplicateWordInCategory(target.category, wVal, target.id)) {
                 showBanner("この単語はすでに同じカテゴリーに存在します", "error");
                 return;
             }
@@ -4107,6 +4157,10 @@ window.speakCard = speakCard;
                     btn.className = 'btn btn-secondary';
                     btn.textContent = `${getCatName(key)} (現在のカテゴリ)`;
                     btn.disabled = true;
+                } else if (isDuplicateWordInCategory(key, target.word, target.id)) {
+                    btn.className = 'btn btn-secondary';
+                    btn.textContent = `${getCatName(key)} (同じ単語あり)`;
+                    btn.disabled = true;
                 } else {
                     btn.className = 'btn btn-primary';
                     btn.textContent = getCatName(key) + " へ移動";
@@ -4131,6 +4185,12 @@ window.speakCard = speakCard;
                 ? wordsData.find(w => w.id === moveTargetWordId)
                 : quizWords[currentIndex];
             if (!target) return;
+            if (target.category === newCategoryKey) return;
+
+            if (isDuplicateWordInCategory(newCategoryKey, target.word, target.id)) {
+                showBanner(`「${getCatName(newCategoryKey)}」には同じ単語がすでに存在します`, "error");
+                return;
+            }
 
             const targetUid = currentUser.uid;
             const targetLang = currentLang;
@@ -4170,15 +4230,9 @@ window.speakCard = speakCard;
                 return;
             }
 
-            // ▼ 【追加】同じカテゴリー内にすでに同じ単語が存在するかチェック（編集時は自分自身を除外）
+            // 同じカテゴリー内にすでに同じ単語が存在するかチェック（編集時は自分自身を除外）
             const editId = document.getElementById('edit-id').value;
-            const isDuplicate = wordsData.some(w => 
-                w.category === activeEditCategory && 
-                w.word.trim().toLowerCase() === wVal.toLowerCase() && 
-                w.id !== editId
-            );
-
-            if (isDuplicate) {
+            if (isDuplicateWordInCategory(activeEditCategory, wVal, isEditMode ? editId : null)) {
                 showBanner("この単語はすでにこのカテゴリーに存在します", "error");
                 return;
             }
@@ -5355,13 +5409,13 @@ window.speakCard = speakCard;
                     throw new Error("有効な単語データが見つかりませんでした");
                 }
 
-                const existingSet = new Set(wordsData.map(w => `${w.category}::${w.word.trim().toLowerCase()}`));
+                const existingSet = new Set(wordsData.map(w => `${w.category}::${normalizeWordKey(w.word)}`));
                 const seenInFile = new Set();
                 const toAdd = [];
                 let skipCount = 0;
 
                 for (const item of parsedItems) {
-                    const key = `${item.category}::${item.word.toLowerCase()}`;
+                    const key = `${item.category}::${normalizeWordKey(item.word)}`;
                     if (existingSet.has(key) || seenInFile.has(key)) {
                         skipCount++;
                         continue;

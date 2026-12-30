@@ -1002,15 +1002,15 @@
             <div class="settings-section">
                 <div class="settings-section-title">データ管理（現在の言語）</div>
                 <div class="settings-btn-row" style="margin-top: 0;">
-                    <button type="button" class="btn btn-secondary" onclick="exportWordsAsJson()">⬇️ JSON書出</button>
-                    <button type="button" class="btn btn-secondary" onclick="exportWordsAsCsv()">⬇️ CSV書出</button>
+                    <button type="button" class="btn btn-secondary" onclick="exportWordsAsJson()">JSON書出</button>
+                    <button type="button" class="btn btn-secondary" onclick="exportWordsAsCsv()">CSV書出</button>
                 </div>
                 <div class="settings-row" style="margin-top: 10px; border-top: 1px solid var(--border-light); padding-top: 10px;">
                     <span class="settings-row-label" style="font-size: 0.82rem;">カテゴリ未指定時の取込先</span>
                     <select id="import-target-category" class="rush-dir-select" style="max-width: 170px;"></select>
                 </div>
                 <input type="file" id="data-import-input" accept=".json,.csv,application/json,text/csv" style="display: none;" onchange="handleDataImportSelected(event)">
-                <button type="button" class="btn btn-primary" style="width: 100%; margin: 8px 0 0 0; padding: 10px; font-size: 0.88rem;" onclick="document.getElementById('data-import-input').click()">⬆️ JSON / CSV を一括読込</button>
+                <button type="button" class="btn btn-primary" style="width: 100%; margin: 8px 0 0 0; padding: 10px; font-size: 0.88rem;" onclick="document.getElementById('data-import-input').click()">JSON / CSV を一括読込</button>
                 <p class="settings-note">※CSVは <code>word,meaning,category,categoryName</code>（UTF-8 BOM付）で出力されます。同一カテゴリ内の重複単語は自動でスキップします。</p>
             </div>
 
@@ -2164,10 +2164,10 @@
 
         function updateAudioSettingsUI() {
             document.querySelectorAll('.js-se-toggle').forEach(btn => {
-                btn.textContent = soundEffectsEnabled ? '🔔 効果音ON' : '🔕 効果音OFF';
+                btn.textContent = soundEffectsEnabled ? '🔔 ' : '🔕 ';
                 btn.classList.toggle('is-off', !soundEffectsEnabled);
             });
-            const listeningLabel = questListeningEnabled ? '🎧 聴取ON' : '🔇 聴取OFF';
+            const listeningLabel = questListeningEnabled ? '🎧' : '🔇 ';
             ['btn-quest-listening-toggle', 'btn-quest-view-audio-toggle'].forEach(id => {
                 const btn = document.getElementById(id);
                 if (!btn) return;
@@ -2175,7 +2175,7 @@
                 btn.classList.toggle('is-off', !questListeningEnabled);
             });
             document.querySelectorAll('.js-autospeak-toggle').forEach(btn => {
-                btn.textContent = autoSpeakCardEnabled ? '🗣️ 自動ON' : '🗣️ 自動OFF';
+                btn.textContent = autoSpeakCardEnabled ? '🗣️ ' : '🗣️ ';
                 btn.classList.toggle('is-off', !autoSpeakCardEnabled);
             });
             document.querySelectorAll('.js-speech-rate').forEach(sel => {

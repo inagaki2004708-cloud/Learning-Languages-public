@@ -460,6 +460,7 @@
                 <svg width="18" height="18" viewBox="0 0 18 18" style="display:block;"><path d="M17.64 9.2c0-.63-.06-1.25-.16-1.84H9v3.47h4.84c-.21 1.12-.84 2.07-1.79 2.7v2.25h2.91c1.7-1.56 2.68-3.86 2.68-6.58z" fill="#4285F4"/><path d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.91-2.25c-.8.54-1.83.86-3.05.86-2.34 0-4.32-1.58-5.03-3.71H.95v2.3A9 9 0 0 0 9 18z" fill="#34A853"/><path d="M3.97 10.72A5.41 5.41 0 0 1 3.68 9c0-.6.1-1.19.29-1.72V4.98H.95A8.99 8.99 0 0 0 0 9c0 1.45.35 2.82.95 4.02l3.02-2.3z" fill="#FBBC05"/><path d="M9 3.58c1.32 0 2.5.45 3.44 1.35L15 2.3A8.99 8.99 0 0 0 9 0C5.46 0 2.33 2.03.95 4.98l3.02 2.3c.71-2.13 2.69-3.71 5.03-3.71z" fill="#EA4335"/></svg>
                 Googleアカウントでログイン
             </button>
+            <p class="text-muted" style="font-size: 0.78rem; margin: 14px 0 0 0; line-height: 1.4;">※90日間ログインがないアカウントのデータは自動で削除されます</p>
         </div>
     </section>
 
@@ -952,6 +953,7 @@
             <div class="settings-section">
                 <div class="settings-section-title">アカウント</div>
                 <div id="settings-user-email" class="text-muted" style="font-size: 0.82rem; margin-bottom: 10px; word-break: break-all;"></div>
+                <p class="settings-note" style="margin: 0 0 10px 0;">※90日間ログインがないアカウントのデータは自動で削除されます。</p>
                 <button type="button" class="btn btn-danger" style="width: 100%; margin: 0; padding: 11px;" onclick="logout()">ログアウト</button>
             </div>
         </div>
@@ -1000,7 +1002,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
         import { getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, getDocs, query, where, doc, updateDoc, deleteDoc, getDoc, setDoc, writeBatch, deleteField } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-lite.js";
+        import { getFirestore, collection, addDoc, getDocs, query, where, doc, updateDoc, deleteDoc, getDoc, setDoc, writeBatch, deleteField, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-lite.js";
         import { LANGUAGES } from "./languages.js";
         import {
             BUCKET_META,
@@ -1725,6 +1727,56 @@
             }
         }
 
+        const INACTIVE_DELETE_DAYS = 90;
+        const LOGIN_RECORD_INTERVAL_MS = 24 * 60 * 60 * 1000; // 1日1回更新（書き込み上限対策）
+
+        function getLastLoginRecordedKey(uid) {
+            return `last_login_recorded_${uid}`;
+        }
+
+        function clearExpiredLocalCaches(uid) {
+            const prefixes = [
+                `words_cache_${uid}_`,
+                `cat_settings_cache_${uid}_`,
+                `pending_word_updates_${uid}_`,
+                `last_card_id_${uid}_`
+            ];
+            const exactKeys = [
+                `user_stats_${uid}`,
+                `user_stats_fetched_at_${uid}`,
+                `card_bp_counter_${uid}`
+            ];
+            exactKeys.forEach(k => localStorage.removeItem(k));
+            const keysToRemove = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && prefixes.some(p => k.startsWith(p))) keysToRemove.push(k);
+            }
+            keysToRemove.forEach(k => localStorage.removeItem(k));
+        }
+
+        async function recordLastLogin(targetUid, { force = false } = {}) {
+            if (!targetUid || !navigator.onLine || isQuotaBlocked()) return false;
+            const key = getLastLoginRecordedKey(targetUid);
+            const lastRecordedAt = Number(localStorage.getItem(key)) || 0;
+            if (!force && lastRecordedAt > 0 && (Date.now() - lastRecordedAt < LOGIN_RECORD_INTERVAL_MS)) {
+                return true;
+            }
+            try {
+                await setDoc(
+                    doc(db, "userStats", targetUid),
+                    { uid: targetUid, lastLoginAt: serverTimestamp() },
+                    { merge: true }
+                );
+                localStorage.setItem(key, String(Date.now()));
+                return true;
+            } catch (e) {
+                markQuotaBlocked(e);
+                console.warn("最終ログイン日時の記録に失敗しました:", e);
+                return false;
+            }
+        }
+
         async function loadUserStats() {
             if (!currentUser) return;
             const targetUid = currentUser.uid;
@@ -1771,9 +1823,16 @@
                             userStats.pendingSync = true;
                             flushUserStats();
                         }
-                    } else if (userStats.pendingSync || userStats.totalBp > 0 || userStats.lastStudyDate) {
-                        userStats.pendingSync = true;
-                        flushUserStats();
+                    } else {
+                        const lastLoginMs = Number(localStorage.getItem(getLastLoginRecordedKey(targetUid))) || 0;
+                        const isLikelyExpired = lastLoginMs > 0 && (Date.now() - lastLoginMs >= INACTIVE_DELETE_DAYS * 24 * 60 * 60 * 1000);
+                        if (isLikelyExpired) {
+                            clearExpiredLocalCaches(targetUid);
+                            userStats = createDefaultUserStats();
+                        } else if (userStats.pendingSync || userStats.totalBp > 0 || userStats.lastStudyDate) {
+                            userStats.pendingSync = true;
+                            flushUserStats();
+                        }
                     }
                 } catch (e) {
                     markQuotaBlocked(e);
@@ -2714,6 +2773,10 @@
         if (!currentUser || currentUser.uid !== user.uid) return;
         await loadWords();
         if (!currentUser || currentUser.uid !== user.uid) return;
+        const forceLoginRecord = sessionStorage.getItem('force_login_record') === '1';
+        const recorded = await recordLastLogin(user.uid, { force: forceLoginRecord });
+        if (forceLoginRecord && recorded) sessionStorage.removeItem('force_login_record');
+        if (!currentUser || currentUser.uid !== user.uid) return;
         updateCardBpGauge();
         updateAudioSettingsUI();
         updateApiKeyStatusUI();
@@ -2761,6 +2824,7 @@
             })
             .catch((e) => {
                 sessionStorage.removeItem('auth_redirect_pending');
+                sessionStorage.removeItem('force_login_record');
                 console.error("リダイレクトログインエラー:", e);
                 showBanner("サインインに失敗しました", "error");
             });
@@ -2773,6 +2837,7 @@
         async function loginWithGoogle() {
             try {
                 localStorage.setItem('selected_lang', currentLang);
+                sessionStorage.setItem('force_login_record', '1');
                 const result = await signInWithPopup(auth, provider);
                 if (result && result.user) showBanner("ログインに成功しました", "success");
             } catch (e) {
@@ -2785,11 +2850,20 @@
                         return;
                     } catch (redirectErr) {
                         sessionStorage.removeItem('auth_redirect_pending');
+                        sessionStorage.removeItem('force_login_record');
                         console.error("リダイレクト開始エラー:", redirectErr);
                         showBanner("サインインに失敗しました", "error");
                         return;
                     }
                 }
+                sessionStorage.removeItem('force_login_record');
+                if (e?.code === 'auth/popup-closed-by-user' || e?.code === 'auth/cancelled-popup-request') {
+                    showBanner("ログインをキャンセルしました", "error");
+                    return;
+                }
+                showBanner("サインインに失敗しました", "error");
+            }
+        }
                 if (e?.code === 'auth/popup-closed-by-user' || e?.code === 'auth/cancelled-popup-request') {
                     showBanner("ログインをキャンセルしました", "error");
                     return;

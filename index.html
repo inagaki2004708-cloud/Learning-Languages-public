@@ -1137,8 +1137,94 @@
         let chartInstance = null;
         
         const DEFAULT_CAT_KEYS = ['cat_default', 'cat_1', 'cat_2', 'cat_3', 'cat_4', 'cat_5', 'cat_6', 'cat_7', 'cat_8', 'cat_9', 'cat_10'];
-        let catKeys = [...DEFAULT_CAT_KEYS];
+        const EN_DEFAULT_CAT_KEY = 'cat_11';
+        const EN_DEFAULT_CAT_NAME = 'TOEIC初級';
+        const EN_SEED_PACK_KEY = 'toeic_beginner_v1';
+        const DEFAULT_EN_TOEIC_WORDS = [
+            ["delay", "遅らせる、延期する、遅延"], ["reduction", "減少、削減"], ["sign up for", "〜に申し込む、登録する"], ["considerable", "かなりの、相当な"],
+            ["contain", "含む、所有する、収容する"], ["prevent", "防ぐ、阻む、予防する"], ["renovate", "改装する、修理する"], ["article", "記事、条項、品物"],
+            ["regarding", "〜に関して、〜について"], ["corporation", "法人、大企業"], ["emphasize", "〜を強調する、重視する"], ["graduation", "卒業、卒業式"],
+            ["treat", "〜を取り扱う、処理する、治療する"], ["downtown", "中心街の、商業地区へ"], ["information", "情報、案内"], ["stock", "株式、在庫、蓄え"],
+            ["customer", "顧客、客"], ["publication", "出版物、発行"], ["profitability", "利益率、収益性"], ["valuable", "貴重な、価値のある"],
+            ["employer", "雇用主、雇い主"], ["significant", "かなりの、大幅な、重要な"], ["replacement", "交換、交換品、後任"], ["appreciate", "感謝する、高く評価する、鑑賞する"],
+            ["mention", "述べる、言及する"], ["create", "創造する、作り出す"], ["resident", "住民、住人"], ["reserve", "予約する、確保する、蓄え"],
+            ["necessary", "必要な、必須の"], ["warranty", "保証、保証書"], ["corporate", "企業の、法人の"], ["deadline", "締め切り、期限"],
+            ["opportunity", "機会、チャンス"], ["approve", "承認する、賛成する"], ["bill", "請求書、紙幣、請求書を送る"], ["arrange", "手配する、並べる、整える"],
+            ["register", "登録する、レジ"], ["policy", "規定、方針、政策"], ["enclose", "同封する、囲む"], ["supply", "必需品、供給する、支給する"],
+            ["proposal", "提案、提案書"], ["previous", "前の、以前の"], ["executive", "重役、取締役、幹部"], ["regard", "みなす、考える、配慮"],
+            ["quantity", "量、分量"], ["update", "更新する、改訂する"], ["growth", "成長、発展"], ["increase", "増える、増やす、増加"],
+            ["confess", "告白する、認める"], ["contribution", "貢献、寄付金"], ["recover", "取り戻す、回復する"], ["repair", "修理する、修理"],
+            ["turn in", "提出する、返却する"], ["relationship", "関係、結びつき"], ["direct", "向ける、管理する、監督する"], ["attain", "達成する、到達する"],
+            ["detail", "詳細、詳しく述べる"], ["import", "輸入する、輸入品"], ["generous", "気前のよい、寛大な"], ["commute", "通勤する、通学する"],
+            ["analyze", "〜を分析する"], ["located", "位置して、位置している"], ["fire", "解雇する、火、発砲する"], ["earn", "得る、稼ぐ"],
+            ["favor", "善意の行為、好意、〜の方を好む"], ["production", "生産、製造、作品"], ["load", "荷物を積む、積み荷"], ["go over", "〜をじっくりと調べる、復習する"],
+            ["offer", "申し出る、提供する"], ["appear", "〜のように見える、現れる"], ["review", "検討する、論評する、見直す"], ["sweep", "掃く、掃除する"],
+            ["depart", "出発する、立ち去る"], ["shuttle", "定期往復便、往復運転で運ぶ"], ["additional", "付加的な、追加の"], ["fund", "資金を与える、資金、基金"],
+            ["employee", "社員、従業員"], ["struggle", "奮闘する、もがく、苦心する"], ["impression", "印象、感銘"], ["indicate", "示す、指し示す"],
+            ["require", "要求する、義務付ける、必要とする"], ["workforce", "全従業員、労働力"], ["blame", "〜のせいにする、非難する"], ["regularly", "定期的に、規則正しく"],
+            ["recently", "最近、近ごろ"], ["set up", "設置する、設立する、準備する"], ["retire", "退職する、引退する"], ["object", "反対する、異議を唱える、目的・物"],
+            ["ladder", "はしご、出世への道"], ["vote", "投票する、票決する、投票"], ["selection", "選ぶこと、選択、品揃え"], ["hesitate", "ためらう、躊躇する"],
+            ["analysis", "分析、解明"], ["determine", "決定する、決心する、特定する"], ["feedback", "フィードバック、意見、反応"], ["rank", "位置する、位置づける、順位をつける"],
+            ["prove", "わかる、証明する、判明する"], ["estimate", "見積もり、見積もる、推定する"], ["improve", "改善する、改良する、向上させる"], ["appliance", "電化製品、器具"],
+            ["adjust", "調整する、適合させる、合わせる"], ["damage", "損害、損害を与える、傷つける"], ["advise", "助言する、忠告する、意見する"], ["achievement", "成果、業績、達成"],
+            ["reflect", "映し出す、反射する、熟考する"], ["counsel", "助言する、相談に乗る、カウンセリングを行う"], ["authorize", "公認する、権限を与える、許可する"], ["print", "活字体で書く、印刷する"],
+            ["consecutive", "連続した、引き続く"], ["pass out", "配る、気を失う"], ["solve", "解く、解決する"], ["negotiate", "交渉する、協議する、取り決める"],
+            ["fix", "修理する、固定する、決める"], ["remain", "残る、そのままでいる、とどまる"], ["annual", "年に1度の、毎年恒例の、年間の"], ["present", "与える、提示する、提出する"],
+            ["feed", "食べさせる、餌を与える"], ["attention", "注意、留意、配慮"], ["client", "顧客、クライアント、取引先"], ["lay off", "解雇する、一時解雇する"],
+            ["profit", "利益、もうけ、得"], ["pour", "注ぐ、つぐ、流れる"], ["attract", "引きつける、魅了する"], ["firm", "会社、堅い、確固たる"],
+            ["water", "水をやる、水"], ["saving", "節約、値引き、貯蓄"], ["connect", "接続する、つなぐ、関係づける"], ["expect", "予期する、予定する、期待する"],
+            ["stack", "積み重ねる、積み重ね"], ["correctly", "正しく、正確に"], ["stop by", "立ち寄る"], ["vacancy", "空き室、空き、欠員"],
+            ["advertising", "広告（業）、宣伝（活動）"], ["assign", "割り当てる、配属する、任命する"], ["subject", "科目、議題、題目"], ["refuse", "拒む、断る、拒絶する"],
+            ["activity", "活動、アクティビティー"], ["currently", "現在は、目下"], ["consider", "考える、検討する、考慮する"], ["greet", "挨拶する、出迎える、迎える"],
+            ["cost", "費用がかかる、費用、代金"], ["include", "含む、含める"], ["résumé", "履歴書、要約"], ["transportation", "輸送手段、交通機関"],
+            ["submit", "提出する、屈服する"], ["latest", "最新の、最近の"], ["upcoming", "今度の、間もなくやってくる"], ["accept", "受け入れる、受け付ける、受諾する"],
+            ["fee", "料金、謝礼"], ["industry", "産業、業界"], ["excellent", "素晴らしい、優秀な"], ["successful", "成功した、うまく行く"],
+            ["committee", "委員会"], ["advance", "先行した、事前の、進歩"], ["based", "拠点のある、基づく"], ["membership", "会員、会員資格、会員数"],
+            ["report", "報告する、直属する、報告書"], ["instruction", "説明書、説明、指示"], ["apply", "応募する、申し込む、適用する"], ["simulate", "まねる、模倣する、模擬実験をする"],
+            ["process", "処理する、プロセス、過程"], ["dispute", "異議を唱える、論争する、争い"], ["ship", "出荷する、発送する、船"], ["note", "注意する、述べる、メモ"],
+            ["transform", "変える、変容させる"], ["purchase", "購入する、購入品"], ["session", "時間、集まり、会合"], ["overlook", "見逃す、見落とす、見渡す"],
+            ["invest", "投資する、注ぎ込む"], ["exhibit", "展示物、展示会、展示する"], ["possess", "所有する、持つ"], ["exclude", "〜を除く、排除する"],
+            ["candidate", "候補者、志願者"], ["represent", "代表する、表す"], ["conduct", "〜を行う、導く、実施する"], ["display", "展示、展示する、陳列する"],
+            ["carry", "扱う、運ぶ、所有する"], ["pick up", "車で拾う、迎えに行く、受け取る"], ["clothing", "衣類、衣服"], ["propose", "提案する、申し出る"],
+            ["examine", "詳しく調べる、吟味する、検査する"], ["award", "賞、授与する"], ["recommend", "推薦する、勧める"], ["announce", "発表する、知らせる、公表する"],
+            ["availability", "手に入ること、利用できること、空き状況"], ["delivery", "配達（物）、引き渡し"], ["gather", "集まる、集める"], ["admiration", "感心、称賛"],
+            ["shift", "移す、変更する、交代勤務"], ["fine", "晴れた、素晴らしい、罰金"], ["attend", "出席する、参加する"], ["mail", "郵送する、郵便物"],
+            ["result", "結果、（結果的に）生じる"], ["focus", "集中させる、照準を合わせる"], ["research", "研究、調査、研究する"], ["loosen", "ゆるめる、緩む"],
+            ["merchandise", "商品、製品"], ["correct", "修正する、訂正する、正しい"], ["subscribe", "購読する、加入する"], ["tour", "見学する、旅行する、見学"],
+            ["participate", "参加する、関与する"], ["deliver", "（商品など）を届ける、配達する"], ["instruct", "指示する、教える"], ["notice", "お知らせ、〜に気づく"],
+            ["construction", "建設、工事"], ["host", "主催する、接待する"], ["maintain", "維持する、メンテナンスする"], ["notify", "知らせる、通知する"],
+            ["opening", "空き、開店、就職口"], ["resume", "再開する、再び始める"], ["institute", "制定する、始める、機関"], ["take part in", "参加する、出場する"],
+            ["facility", "施設、設備"], ["local", "地元の、地元の人"], ["satisfy", "満足させる、満たす"], ["tradition", "伝統、しきたり"],
+            ["browse", "見て回る、拾い読みする"], ["provide", "提供する、供給する"], ["apologize", "おわびをする、謝罪する"], ["environmental", "環境の"],
+            ["suffer", "被る、受ける、苦しむ"], ["basis", "ベース、基準、根拠"], ["equipment", "機器、装備"], ["state", "述べる、言う"],
+            ["illustrate", "説明する、図解する、挿絵を入れる"], ["confirm", "確認する、裏付ける"], ["document", "記録する、文書を提供する、文書"], ["lead", "〜を導く、率いる"],
+            ["argue", "議論する、口論する、主張する"], ["pleased", "喜んで、満足して"], ["postpone", "延期する"], ["reschedule", "予定を変更する"],
+            ["graduate", "卒業する、卒業生"], ["secure", "〜を確保する、固定する、安全な"], ["star", "主演する、呼び物にする"], ["establish", "〜を設立する、制定する、確立する"],
+            ["likely", "おそらく、〜しそうだ"], ["entertain", "もてなす、楽しませる"], ["empty", "空にする、中身のない"], ["income", "収入、収益"],
+            ["according to", "〜によると、〜に従って"], ["destroy", "破壊する、台無しにする"], ["charge", "請求する、充電する、料金、責任"], ["performance", "業績、仕事ぶり、公演"],
+            ["hire", "〜を雇う、賃借りする"], ["profitable", "もうかる、利益になる"], ["relax", "ゆるめる、和らげる、くつろぐ"], ["financial", "金銭上の、財政の、金融の"],
+            ["management", "経営、経営陣、管理"], ["release", "発表する、発売する、解放する"], ["double", "2倍になる、倍増する、二重の"], ["agency", "代理店、取扱店、機関"],
+            ["contract", "契約、契約書"], ["prefer", "〜の方を好む"], ["reject", "却下する、拒否する"], ["introduce", "紹介する、導入する"],
+            ["decision", "決定、決定事項、判断"], ["conference", "会議、学会"], ["remove", "取り除く、解任する"], ["a couple of ~", "2、3の、いくつかの"],
+            ["describe", "説明する、描写する"], ["department", "部門、売り場、部署"], ["inquire", "尋ねる、問い合わせる"], ["compare", "比較する、比べる、例える"],
+            ["occupy", "占有する、占める"], ["commercial", "商業の、商業的な、広告放送"], ["reward", "報いる、報酬、ほうび"], ["obey", "従う、守る"],
+            ["survey", "調査、〜を調査する"], ["application", "応募書類、応募、申請"], ["exchange", "交換する、両替する"], ["available", "入手できる、利用できる、購入できる"],
+            ["cause", "引き起こす、もたらす、原因"], ["despite", "〜にもかかわらず"], ["assemble", "組み立てる、集める"], ["booking", "予約"],
+            ["demonstrate", "実演する、明示する、証明する"], ["allow", "許す、可能にする"], ["budget", "予算、予算に計上する"], ["contribute", "貢献する、寄付する"],
+            ["individual", "個人の、個別の、個人"], ["recognize", "認める、見分ける、認識する"], ["relatively", "相対的に、比較的"], ["payment", "支払い、返済"],
+            ["find out", "発見する、気がつく、調べる"], ["experiment", "実験、試み、実験する"], ["refer", "参照する、言及する、紹介する"], ["demand", "要求する、請求する、需要"],
+            ["reinforce", "強化する、補強する"], ["accomplish", "成し遂げる、完遂する、達成する"], ["following", "〜に続いて、次の、以下の"], ["infer", "推察する、考える"],
+            ["replace", "〜を取り替える、後任となる"], ["benefit", "利益を得る、特典、福利厚生"], ["degree", "学位、程度、度"], ["anyway", "とにかく、いずれにしても"],
+            ["explain", "説明する"], ["labor", "肉体的な労働、労働"], ["inform", "知らせる、告げる、影響を与える"], ["pursue", "追及する、遂行する、続行する"]
+        ];
+
+        function getDefaultCatKeys(lang = currentLang) {
+            return lang === 'en' ? [...DEFAULT_CAT_KEYS, EN_DEFAULT_CAT_KEY] : [...DEFAULT_CAT_KEYS];
+        }
+
+        let catKeys = getDefaultCatKeys();
         let loadedCatOrder = null; // Firestore の categorySettings.order
+        let loadedSeededPacks = {}; // Firestore の categorySettings.seededPacks
         let customCatNames = {};
         let activeEditCategory = 'cat_default';
         let isEditMode = false;
@@ -1162,12 +1248,15 @@
         }
 
         function syncCatKeys() {
-            const base = Array.isArray(loadedCatOrder) ? loadedCatOrder : DEFAULT_CAT_KEYS;
+            const base = Array.isArray(loadedCatOrder) ? loadedCatOrder : getDefaultCatKeys(currentLang);
             const next = ['cat_default'];
             const pushUnique = (k) => {
                 if (typeof k === 'string' && k.trim() && !next.includes(k)) next.push(k);
             };
             base.forEach(pushUnique);
+            if (currentLang === 'en' && !loadedSeededPacks?.[EN_SEED_PACK_KEY]) {
+                pushUnique(EN_DEFAULT_CAT_KEY);
+            }
             Object.keys(customCatNames || {}).forEach(pushUnique);
             wordsData.forEach(w => pushUnique(w.category));
             catKeys = next;
@@ -1266,6 +1355,7 @@
                 return {
                     names: parsed.names && typeof parsed.names === 'object' ? parsed.names : {},
                     order: Array.isArray(parsed.order) ? parsed.order : null,
+                    seededPacks: parsed.seededPacks && typeof parsed.seededPacks === 'object' ? parsed.seededPacks : null,
                     cachedAt: Number(parsed.cachedAt) || 0
                 };
             } catch {
@@ -1273,19 +1363,27 @@
             }
         }
 
-        function saveCatCache(uid, lang, names, order, cachedAt = null) {
+        function saveCatCache(uid, lang, names, order, cachedAt = null, seededPacks = null) {
             try {
                 const key = getCatCacheKey(uid, lang);
-                let effectiveCachedAt = cachedAt;
-                if (effectiveCachedAt === null) {
+                let prev = null;
+                if (cachedAt === null || seededPacks === null) {
                     try {
-                        const prev = JSON.parse(localStorage.getItem(key) || 'null');
-                        effectiveCachedAt = Number(prev?.cachedAt) || 0;
+                        prev = JSON.parse(localStorage.getItem(key) || 'null');
                     } catch {
-                        effectiveCachedAt = 0;
+                        prev = null;
                     }
                 }
-                localStorage.setItem(key, JSON.stringify({ names: names || {}, order: Array.isArray(order) ? order : null, cachedAt: effectiveCachedAt }));
+                const effectiveCachedAt = cachedAt === null ? (Number(prev?.cachedAt) || 0) : cachedAt;
+                const effectiveSeededPacks = seededPacks === null
+                    ? (prev?.seededPacks && typeof prev.seededPacks === 'object' ? prev.seededPacks : null)
+                    : seededPacks;
+                localStorage.setItem(key, JSON.stringify({
+                    names: names || {},
+                    order: Array.isArray(order) ? order : null,
+                    seededPacks: effectiveSeededPacks,
+                    cachedAt: effectiveCachedAt
+                }));
             } catch (e) {
                 console.warn("カテゴリキャッシュの保存に失敗しました:", e);
             }
@@ -3012,7 +3110,8 @@
         document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
         customCatNames = {};
         loadedCatOrder = null;
-        catKeys = [...DEFAULT_CAT_KEYS];
+        loadedSeededPacks = {};
+        catKeys = getDefaultCatKeys();
         activeEditCategory = 'cat_default';
         activeSheetCategory = null;
         showView('main-view'); // ログインしている場合はメイン画面を表示
@@ -3044,7 +3143,8 @@
         currentUser = null;
         customCatNames = {};
         loadedCatOrder = null;
-        catKeys = [...DEFAULT_CAT_KEYS];
+        loadedSeededPacks = {};
+        catKeys = getDefaultCatKeys();
         activeCategoryKey = null;
         activeGameFolderKey = null;
         activeEditCategory = 'cat_default';
@@ -3136,7 +3236,8 @@
                 document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
                 customCatNames = {};
                 loadedCatOrder = null;
-                catKeys = [...DEFAULT_CAT_KEYS];
+                loadedSeededPacks = {};
+                catKeys = getDefaultCatKeys();
                 activeCategoryKey = null;
                 activeGameFolderKey = null;
                 activeEditCategory = 'cat_default';
@@ -3160,6 +3261,7 @@
         async function loadCategoryNames({ force = false } = {}) {
             customCatNames = {};
             loadedCatOrder = null;
+            loadedSeededPacks = {};
             syncCatKeys();
             if (!currentUser) {
                 renderFolders();
@@ -3168,11 +3270,15 @@
             const targetUid = currentUser.uid;
             const targetLang = currentLang;
             const cached = loadCatCache(targetUid, targetLang);
-            const hasFreshCatCache = cached && cached.cachedAt > 0 && (Date.now() - cached.cachedAt < READ_CACHE_TTL_MS);
+            const hasFreshCatCache = cached
+                && cached.cachedAt > 0
+                && (Date.now() - cached.cachedAt < READ_CACHE_TTL_MS)
+                && (targetLang !== 'en' || cached.seededPacks !== null);
 
             if (cached) {
                 customCatNames = cached.names;
                 loadedCatOrder = cached.order;
+                loadedSeededPacks = cached.seededPacks || {};
                 syncCatKeys();
                 renderFolders();
             }
@@ -3187,7 +3293,8 @@
                 const data = snap.exists() ? snap.data() : {};
                 customCatNames = data.names || {};
                 loadedCatOrder = Array.isArray(data.order) ? data.order : null;
-                saveCatCache(targetUid, targetLang, customCatNames, loadedCatOrder, Date.now());
+                loadedSeededPacks = data.seededPacks && typeof data.seededPacks === 'object' ? data.seededPacks : {};
+                saveCatCache(targetUid, targetLang, customCatNames, loadedCatOrder, Date.now(), loadedSeededPacks);
                 syncCatKeys();
             } catch (e) {
                 markQuotaBlocked(e);
@@ -3196,6 +3303,7 @@
                 if (!cached) {
                     customCatNames = {};
                     loadedCatOrder = null;
+                    loadedSeededPacks = {};
                     syncCatKeys();
                 }
             }
@@ -3205,6 +3313,7 @@
         function getCatName(key) {
             if (customCatNames[key]) return customCatNames[key];
             if (key === 'cat_default') return '追加した項目';
+            if (currentLang === 'en' && key === EN_DEFAULT_CAT_KEY) return EN_DEFAULT_CAT_NAME;
             if (/^cat_\d+$/.test(String(key))) return 'カテゴリー ' + String(key).replace('cat_', '');
             return '無題のカテゴリー';
         }
@@ -3692,6 +3801,113 @@ async function resetCurrentCategory() {
             }
             return JSON.parse(jsonMatch[0]);
         }
+        let enSeedInFlight = null;
+
+        async function seedDefaultEnglishToeicIfNeeded(targetUid, targetLang) {
+            if (!currentUser || currentUser.uid !== targetUid || targetLang !== 'en' || currentLang !== 'en') return;
+            if (loadedSeededPacks?.[EN_SEED_PACK_KEY]) return;
+            if (!navigator.onLine || isQuotaBlocked()) return;
+
+            const reqKey = `${targetUid}_${targetLang}`;
+            if (enSeedInFlight && enSeedInFlight.key === reqKey) {
+                return enSeedInFlight.promise;
+            }
+
+            const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
+            const catRef = doc(db, "categorySettings", `${targetUid}_${targetLang}`);
+
+            const seedPromise = (async () => {
+                try {
+                    const catSnap = await getDoc(catRef);
+                    if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
+
+                    const serverData = catSnap.exists() ? catSnap.data() : {};
+                    const serverNames = serverData.names && typeof serverData.names === 'object' ? { ...serverData.names } : {};
+                    const serverOrder = Array.isArray(serverData.order) ? [...serverData.order] : null;
+                    const serverSeeded = serverData.seededPacks && typeof serverData.seededPacks === 'object' ? { ...serverData.seededPacks } : {};
+
+                    if (serverSeeded[EN_SEED_PACK_KEY]) {
+                        customCatNames = serverNames;
+                        loadedCatOrder = serverOrder;
+                        loadedSeededPacks = serverSeeded;
+                        saveCatCache(targetUid, targetLang, customCatNames, loadedCatOrder, Date.now(), loadedSeededPacks);
+                        syncCatKeys();
+                        return;
+                    }
+
+                    const existingSet = new Set(
+                        wordsData
+                            .filter(w => w.category === EN_DEFAULT_CAT_KEY)
+                            .map(w => normalizeWordKey(w.word))
+                    );
+                    const baseMs = Date.now();
+                    const addedDocs = [];
+                    const batch = writeBatch(db);
+
+                    DEFAULT_EN_TOEIC_WORDS.forEach(([word, meaning], idx) => {
+                        const norm = normalizeWordKey(word);
+                        if (!norm || existingSet.has(norm)) return;
+                        existingSet.add(norm);
+
+                        const docId = `toeic_b_v1_${targetUid}_${String(idx).padStart(3, '0')}`;
+                        const ref = doc(db, langConfig.collectionSuffix, docId);
+                        const createdAt = new Date(baseMs - idx);
+                        const newDoc = {
+                            uid: targetUid,
+                            word,
+                            meaning,
+                            ...createInitialMemoryFields(),
+                            category: EN_DEFAULT_CAT_KEY,
+                            createdAt,
+                            updatedAt: createdAt
+                        };
+                        batch.set(ref, newDoc);
+                        addedDocs.push(normalizeWord({ id: ref.id, ...newDoc }));
+                    });
+
+                    const nextOrder = serverOrder ? [...serverOrder] : getDefaultCatKeys('en');
+                    if (!nextOrder.includes(EN_DEFAULT_CAT_KEY)) {
+                        nextOrder.push(EN_DEFAULT_CAT_KEY);
+                    }
+                    const nextSeeded = { ...serverSeeded, [EN_SEED_PACK_KEY]: true };
+                    const settingPatch = {
+                        uid: targetUid,
+                        order: nextOrder,
+                        seededPacks: nextSeeded
+                    };
+                    const setDefaultName = !serverNames[EN_DEFAULT_CAT_KEY];
+                    if (setDefaultName) {
+                        settingPatch.names = { [EN_DEFAULT_CAT_KEY]: EN_DEFAULT_CAT_NAME };
+                    }
+                    batch.set(catRef, settingPatch, { merge: true });
+
+                    await batch.commit();
+                    if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
+
+                    if (addedDocs.length > 0) {
+                        wordsData.push(...addedDocs);
+                        saveWordsCache(targetUid, targetLang, wordsData, Date.now());
+                    }
+                    if (setDefaultName) serverNames[EN_DEFAULT_CAT_KEY] = EN_DEFAULT_CAT_NAME;
+                    customCatNames = serverNames;
+                    loadedCatOrder = nextOrder;
+                    loadedSeededPacks = nextSeeded;
+                    saveCatCache(targetUid, targetLang, customCatNames, loadedCatOrder, Date.now(), loadedSeededPacks);
+                    syncCatKeys();
+                } catch (e) {
+                    markQuotaBlocked(e);
+                    console.warn("デフォルトTOEIC初級データの初期登録に失敗しました:", e);
+                } finally {
+                    if (enSeedInFlight?.key === reqKey) {
+                        enSeedInFlight = null;
+                    }
+                }
+            })();
+
+            enSeedInFlight = { key: reqKey, promise: seedPromise };
+            return seedPromise;
+        }
+
         async function loadWords({ force = false } = {}) {
             if (!currentUser) return;
             const targetUid = currentUser.uid;
@@ -3704,6 +3920,7 @@ async function resetCurrentCategory() {
 
             const cached = loadWordsCache(targetUid, targetLang);
             const hasFreshCache = cached && cached.cachedAt > 0 && (Date.now() - cached.cachedAt < READ_CACHE_TTL_MS);
+            const needsEnSeed = targetLang === 'en' && !loadedSeededPacks?.[EN_SEED_PACK_KEY];
 
             if (cached) {
                 wordsData = cached.words;
@@ -3712,7 +3929,7 @@ async function resetCurrentCategory() {
                 refreshWordsUI();
             }
 
-            if (!force && (hasFreshCache || isQuotaBlocked())) {
+            if (!force && ((hasFreshCache && !needsEnSeed) || isQuotaBlocked())) {
                 return;
             }
 
@@ -3720,6 +3937,7 @@ async function resetCurrentCategory() {
             const suffix = langConfig.collectionSuffix;
 
             const fetchPromise = (async () => {
+                let fetchedFromServer = false;
                 try {
                     const q = query(collection(db, suffix), where("uid", "==", targetUid));
                     const snap = await getDocs(q);
@@ -3729,6 +3947,7 @@ async function resetCurrentCategory() {
                         wordsData.push(normalizeWord({ id: d.id, ...d.data() }));
                     });
                     saveWordsCache(targetUid, targetLang, wordsData, Date.now());
+                    fetchedFromServer = true;
                 } catch (err) {
                     markQuotaBlocked(err);
                     if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
@@ -3748,6 +3967,9 @@ async function resetCurrentCategory() {
                 restorePendingUpdatesToMemory();
                 if (dirtyWordUpdates.size > 0) {
                     scheduleFlush(500);
+                }
+                if (fetchedFromServer && targetLang === 'en' && !loadedSeededPacks?.[EN_SEED_PACK_KEY]) {
+                    await seedDefaultEnglishToeicIfNeeded(targetUid, targetLang);
                 }
                 refreshWordsUI();
             })();
@@ -4691,7 +4913,8 @@ window.speakCard = speakCard;
                 currentCategorySubMode = 'cat-all';
                 customCatNames = {};
                 loadedCatOrder = null;
-                catKeys = [...DEFAULT_CAT_KEYS];
+                loadedSeededPacks = {};
+                catKeys = getDefaultCatKeys(langKey);
                 activeCategoryKey = null;
                 activeGameFolderKey = null;
                 activeEditCategory = 'cat_default';

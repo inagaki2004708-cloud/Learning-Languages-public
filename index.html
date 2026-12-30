@@ -5870,6 +5870,8 @@ window.speakCard = speakCard;
                 savePendingUpdates();
                 flushDirtyWords();
                 flushUserStats();
+            } else if (document.visibilityState === 'visible' && currentUser) {
+                recordLastLogin(currentUser.uid);
             }
         });
         window.addEventListener('pagehide', () => {

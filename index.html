@@ -532,9 +532,6 @@
                 <button class="btn btn-danger" style="flex:1; font-size: 1.1rem; padding: 12px;" onclick="setWordStatus('wrong')">不正解</button>
             </div>
             
-            <div class="controls" id="next-controls" style="margin-top: 10px;">
-                <button class="btn btn-secondary" style="width:100%; padding: 12px;" onclick="nextCard()">スキップ / 次のカード ➔</button>
-            </div>
             <div class="controls" id="empty-card-actions" style="display: none; flex-direction: column; gap: 8px; margin-top: 10px;">
                 <button type="button" class="btn btn-primary" id="btn-empty-back-all" style="width:100%; margin:0; padding: 12px;" onclick="setQuizMode('all')">全問題へ戻る</button>
                 <button type="button" class="btn btn-secondary" style="width:100%; margin:0; padding: 12px;" onclick="switchMainTab('folders')">フォルダから追加する</button>
@@ -553,7 +550,6 @@
                 <span><kbd>Space</kbd>/<kbd>Enter</kbd> 反転</span>
                 <span><kbd>←</kbd> 不正解</span>
                 <span><kbd>→</kbd> 正解</span>
-                <span><kbd>S</kbd>/<kbd>↓</kbd> 次へ</span>
             </div>
          </div>
 
@@ -3214,7 +3210,7 @@ async function resetCurrentCategory() {
             });
         }
 
-        let skipNextPopstate = 0;
+        let skipPopstateCount = 0;
         let modalHistoryDepth = 0;
 
         function cancelAiPreview() {
@@ -3598,8 +3594,6 @@ async function resetCurrentCategory() {
             
             const hasData = quizWords.length > 0;
             document.getElementById('card-controls').style.display = hasData ? 'flex' : 'none';
-            const nextControls = document.getElementById('next-controls');
-            if (nextControls) nextControls.style.display = hasData ? 'flex' : 'none';
             const emptyActions = document.getElementById('empty-card-actions');
             if (emptyActions) emptyActions.style.display = hasData ? 'none' : 'flex';
             const metaHeader = document.getElementById('card-meta-header');
@@ -5614,7 +5608,7 @@ window.speakCard = speakCard;
                 } else if (e.code === 'ArrowLeft') {
                     e.preventDefault();
                     setWordStatus('wrong');
-                } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+                } else if ((e.code === 'ArrowDown' || e.code === 'KeyS') && currentMode !== 'category') {
                     e.preventDefault();
                     nextCard();
                 }

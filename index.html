@@ -1655,7 +1655,7 @@
             const rawCount = counterKey ? (Number(localStorage.getItem(counterKey)) || 0) : 0;
             const count = Math.max(0, Math.min(9, rawCount));
             const remain = 10 - count;
-            labelEl.textContent = `🎯 10枚で +5 BP (${count} / 10)`;
+            labelEl.textContent = `10枚で +5 BP (${count} / 10)`;
             remainEl.textContent = `あと${remain}枚`;
             fillEl.style.width = `${(count / 10) * 100}%`;
         }

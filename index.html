@@ -856,7 +856,7 @@
                 </div>
                 <button type="button" class="sheet-action-btn" onclick="openCategoryEditFromSheet()">
                     <span class="sheet-action-icon">✏️</span>
-                    <span>単語の追加・編集・AI取込</span>
+                    <span>単語の追加・編集</span>
                 </button>
             </div>
         </div>
@@ -908,7 +908,7 @@
                     <button type="button" id="btn-cancel-edit" class="btn btn-secondary" style="flex:1; margin:0; display:none;" onclick="cancelEditMode()">取消</button>
                 </div>
             </form>
-            <div class="form-group ai-import-box">
+            <div class="form-group ai-import-box" style="display: none;">
                 <h3 class="text-primary" style="margin: 0 0 5px 0; font-size: 1.1rem;">🤖 画像・PDFから自動生成</h3>
                 <p class="text-sub" style="font-size: 0.8rem; margin-bottom: 10px;">教科書や資料の画像・PDFを選ぶと、AIが単語と主な意味（2〜3つ）を自動抽出します。</p>
                 
@@ -995,7 +995,7 @@
                 </div>
             </div>
 
-            <div class="settings-section" id="settings-api-key-section">
+            <div class="settings-section" id="settings-api-key-section" style="display: none;">
                 <div class="settings-section-title">
                     <span>Gemini APIキー</span>
                     <span id="settings-api-key-status" class="api-key-status is-unset">未設定</span>

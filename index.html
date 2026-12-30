@@ -581,17 +581,14 @@
                 </div>
                 <div class="game-card-grid">
                     <button type="button" class="game-card-btn is-rush" id="btn-start-folder-rush" onclick="startFolderRush()">
-                        <span class="game-card-icon"></span>
                         <span>50秒ラッシュ</span>
                         <span id="rush-launch-best" class="game-card-sub"></span>
                     </button>
                     <button type="button" class="game-card-btn is-quest" id="btn-start-folder-quest" onclick="startFolderQuest()">
-                        <span class="game-card-icon"></span>
                         <span>冒険クエスト</span>
                         <span id="quest-launch-info" class="game-card-sub"></span>
                     </button>
                     <button type="button" class="game-card-btn is-spell" id="btn-start-folder-spell" onclick="startFolderSpell()">
-                        <span class="game-card-icon"></span>
                         <span>スペル入力</span>
                         <span id="spell-launch-info" class="game-card-sub"></span>
                     </button>
@@ -636,15 +633,12 @@
     <nav id="bottom-tab-bar" class="bottom-tab-bar" aria-label="メインナビゲーション">
         <button type="button" id="tab-btn-study" class="bottom-tab-btn is-active" onclick="switchMainTab('study')">
             <span id="study-due-badge" class="tab-due-badge" style="display:none;">0</span>
-            <span class="tab-icon"></span>
             <span>学習</span>
         </button>
         <button type="button" id="tab-btn-folders" class="bottom-tab-btn" onclick="switchMainTab('folders')">
-            <span class="tab-icon"></span>
             <span>テスト</span>
         </button>
         <button type="button" id="tab-btn-stats" class="bottom-tab-btn" onclick="switchMainTab('stats')">
-            <span class="tab-icon"></span>
             <span>成績</span>
         </button>
     </nav>
@@ -834,28 +828,23 @@
             <div id="sheet-folder-bar" style="margin-top: 6px;"></div>
             <div class="sheet-action-list">
                 <button type="button" id="btn-sheet-study" class="sheet-action-btn is-primary" onclick="startCardStudyFromSheet()">
-                    <span class="sheet-action-icon">🃏</span>
                     <span>カード学習を始める</span>
                 </button>
                 <div class="game-card-grid">
                     <button type="button" id="btn-sheet-rush" class="game-card-btn is-rush" onclick="startFolderRushFromSheet()">
-                        <span class="game-card-icon">⚡</span>
                         <span>ラッシュ</span>
                         <span id="sheet-rush-sub" class="game-card-sub"></span>
                     </button>
                     <button type="button" id="btn-sheet-quest" class="game-card-btn is-quest" onclick="startFolderQuestFromSheet()">
-                        <span class="game-card-icon">🧭</span>
                         <span>クエスト</span>
                         <span id="sheet-quest-sub" class="game-card-sub"></span>
                     </button>
                     <button type="button" id="btn-sheet-spell" class="game-card-btn is-spell" onclick="startFolderSpellFromSheet()">
-                        <span class="game-card-icon">✍️</span>
                         <span>スペル</span>
                         <span id="sheet-spell-sub" class="game-card-sub"></span>
                     </button>
                 </div>
                 <button type="button" class="sheet-action-btn" onclick="openCategoryEditFromSheet()">
-                    <span class="sheet-action-icon">✏️</span>
                     <span>単語の追加・編集</span>
                 </button>
             </div>
@@ -893,9 +882,9 @@
                 <button type="button" id="btn-delete-category" class="btn btn-secondary text-danger" onclick="deleteCurrentCategory()">🗑️ カテゴリー削除</button>
             </div>
             <div style="display:flex; gap:6px; margin-bottom: 12px;">
-                <button id="btn-modal-folder-rush" class="btn btn-rush" style="flex:1; margin:0; padding: 10px 4px; font-size: 0.78rem; white-space: nowrap;" onclick="startFolderRushFromEdit()">⚡ ラッシュ</button>
-                <button id="btn-modal-folder-quest" class="btn btn-quest" style="flex:1; margin:0; padding: 10px 4px; font-size: 0.78rem; white-space: nowrap;" onclick="startFolderQuestFromEdit()">🧭 クエスト</button>
-                <button id="btn-modal-folder-spell" class="btn btn-spell" style="flex:1; margin:0; padding: 10px 4px; font-size: 0.78rem; white-space: nowrap;" onclick="startFolderSpellFromEdit()">✍️ スペル</button>
+                <button id="btn-modal-folder-rush" class="btn btn-rush" style="flex:1; margin:0; padding: 10px 4px; font-size: 0.78rem; white-space: nowrap;" onclick="startFolderRushFromEdit()">ラッシュ</button>
+                <button id="btn-modal-folder-quest" class="btn btn-quest" style="flex:1; margin:0; padding: 10px 4px; font-size: 0.78rem; white-space: nowrap;" onclick="startFolderQuestFromEdit()">クエスト</button>
+                <button id="btn-modal-folder-spell" class="btn btn-spell" style="flex:1; margin:0; padding: 10px 4px; font-size: 0.78rem; white-space: nowrap;" onclick="startFolderSpellFromEdit()">スペル</button>
             </div>
 
             <form id="word-form" class="form-group" style="margin-top: 0;" onsubmit="event.preventDefault(); handleAddWord(false);">
@@ -1743,12 +1732,12 @@
             const alive = Boolean(last && (last === today || last === yesterday));
             const displayStreak = alive ? rawStreak : 0;
 
-            streakEl.textContent = `🔥 ${displayStreak}日連続`;
+            streakEl.textContent = `${displayStreak}日連続`;
             streakEl.classList.toggle('is-streak-done', studiedToday);
-            bpEl.textContent = `⭐ ${totalBp.toLocaleString()} BP`;
+            bpEl.textContent = `${totalBp.toLocaleString()} BP`;
 
             if (studiedToday) {
-                statusEl.textContent = '✅ 本日達成 (4時更新)';
+                statusEl.textContent = '本日達成 (4時更新)';
                 statusEl.classList.add('is-done');
             } else if (displayStreak > 0) {
                 statusEl.textContent = '本日未達成 (4時までに継続)';
@@ -1943,7 +1932,7 @@
             const folderWords = wordsData.filter(w => w.category === activeEditCategory);
             const playable = canBuildChoices(folderWords, wordsData, rushDirection);
             modalBtn.disabled = !playable;
-            modalBtn.textContent = playable ? "⚡ ラッシュ" : "※3語以上必要";
+            modalBtn.textContent = playable ? "ラッシュ" : "※3語以上必要";
         }
 
         const rushLoop = new RushGameLoop({
@@ -1994,11 +1983,11 @@
                 if (isCorrect) {
                     if (soundEffectsEnabled) playCorrectSound(combo);
                     fb.style.color = 'var(--success)';
-                    fb.textContent = `⭕ +${pointsEarned}点${combo >= 2 ? ` (${combo}コンボ!)` : ''}`;
+                    fb.textContent = `+${pointsEarned}点${combo >= 2 ? ` (${combo}コンボ!)` : ''}`;
                 } else {
                     if (soundEffectsEnabled) playWrongSound();
                     fb.style.color = 'var(--danger)';
-                    fb.textContent = `❌ 不正解（コンボリセット）`;
+                    fb.textContent = `不正解（コンボリセット）`;
                 }
                 document.querySelectorAll('#rush-choices .rush-choice-btn').forEach(btn => {
                     btn.disabled = true;
@@ -2278,7 +2267,7 @@
             const folderWords = wordsData.filter(w => w.category === activeEditCategory);
             const playable = canBuildChoices(folderWords, wordsData, 'mix');
             modalBtn.disabled = !playable;
-            modalBtn.textContent = playable ? '🧭 冒険クエスト' : '※3語以上必要';
+            modalBtn.textContent = playable ? '冒険クエスト' : '※3語以上必要';
         }
 
         async function saveUserStatsAfterQuest(summary) {
@@ -2668,7 +2657,7 @@
             const folderWords = wordsData.filter(w => w.category === activeEditCategory);
             const playable = canBuildSpell(folderWords);
             modalBtn.disabled = !playable;
-            modalBtn.textContent = playable ? '✍️ スペル' : '※1語以上必要';
+            modalBtn.textContent = playable ? 'スペル' : '※1語以上必要';
         }
 
         async function saveUserStatsAfterSpell(summary) {

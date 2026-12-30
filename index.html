@@ -514,7 +514,7 @@
                         <div class="card-menu-wrap">
                         <button type="button" id="btn-card-menu" class="btn-card-menu" aria-label="カード操作メニュー" onclick="toggleCardMenu(event)">⋯</button>
                         <div id="card-action-menu" class="card-action-menu">
-                            <button type="button" class="card-menu-item" onclick="closeCardMenu(); editCurrentCard();">✏️ このカードを編集</button>
+                            <button type="button" class="card-menu-item" onclick="closeCardMenu(); editCurrentCard();">このカードを編集</button>
                             <button type="button" class="card-menu-item" onclick="closeCardMenu(); openMoveCategoryModal();">カテゴリを移動</button>
                             <button type="button" class="card-menu-item is-danger" onclick="closeCardMenu(); deleteCurrentCard();">このカードを削除</button>
                         </div>
@@ -878,7 +878,7 @@
                 <button type="submit" class="btn btn-success" style="margin:0; padding: 10px 12px;">保存</button>
             </form>
             <div class="cat-edit-sub-actions">
-                <button type="button" class="btn btn-secondary text-danger" onclick="resetCurrentCategory()">🔄 リセット</button>
+                <button type="button" class="btn btn-secondary text-danger" onclick="resetCurrentCategory()">リセット</button>
                 <button type="button" id="btn-delete-category" class="btn btn-secondary text-danger" onclick="deleteCurrentCategory()">カテゴリー削除</button>
             </div>
             <div style="display:flex; gap:6px; margin-bottom: 12px;">
@@ -4762,8 +4762,8 @@ window.speakCard = speakCard;
                     </div>
                     <div style="display:flex; flex-direction:column; gap:5px; flex-shrink:0;">
                         <button type="button" class="btn btn-secondary btn-word-move" style="padding:6px; font-size:0.75rem; margin:0;">移動</button>
-                        <button type="button" class="btn btn-secondary btn-word-edit" style="padding:6px; font-size:0.75rem; margin:0;">✏️編集</button>
-                        <button type="button" class="btn btn-danger btn-word-delete" style="padding:6px; font-size:0.75rem; margin:0;">🗑️削除</button>
+                        <button type="button" class="btn btn-secondary btn-word-edit" style="padding:6px; font-size:0.75rem; margin:0;">編集</button>
+                        <button type="button" class="btn btn-danger btn-word-delete" style="padding:6px; font-size:0.75rem; margin:0;">削除</button>
                     </div>
                 `;
                 div.querySelector('.btn-word-move').addEventListener('click', () => openMoveCategoryModal(item.id));
@@ -5364,8 +5364,8 @@ window.speakCard = speakCard;
                     </div>
                     <div style="display:flex; flex-direction:column; gap:5px; flex-shrink:0;">
                         <button type="button" class="btn btn-secondary btn-word-move" style="padding:6px; font-size:0.75rem; margin:0;">移動</button>
-                        <button type="button" class="btn btn-secondary btn-word-edit" style="padding:6px; font-size:0.75rem; margin:0;">✏️編集</button>
-                        <button type="button" class="btn btn-danger btn-word-delete" style="padding:6px; font-size:0.75rem; margin:0;">🗑️削除</button>
+                        <button type="button" class="btn btn-secondary btn-word-edit" style="padding:6px; font-size:0.75rem; margin:0;">編集</button>
+                        <button type="button" class="btn btn-danger btn-word-delete" style="padding:6px; font-size:0.75rem; margin:0;">削除</button>
                     </div>
                 `;
                 div.querySelector('.btn-word-move').addEventListener('click', () => openMoveCategoryModal(item.id));

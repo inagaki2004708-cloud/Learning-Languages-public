@@ -473,7 +473,7 @@
         <div class="nav-header">
             <select id="lang-select" class="lang-select-box" onchange="window.handleLangChange(this.value)"></select>
             <div class="nav-header-actions">
-                <button type="button" id="btn-open-settings" class="btn btn-secondary" onclick="openSettingsModal()" style="padding: 6px 12px; font-size: 0.85rem; margin: 0;">⚙️ 設定</button>
+                <button type="button" id="btn-open-settings" class="btn btn-secondary" onclick="openSettingsModal()" style="padding: 6px 12px; font-size: 0.85rem; margin: 0;">⚙️</button>
             </div>
         </div>
         <div class="sync-status-row">
@@ -903,7 +903,7 @@
                 
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
                     <span id="ai-box-key-status" class="api-key-status is-unset">未設定</span>
-                    <button type="button" class="btn btn-secondary" onclick="openSettingsModal({ focusApiKey: true })" style="padding: 4px 10px; font-size: 0.75rem; margin: 0;">⚙️ 設定で管理</button>
+                    <button type="button" class="btn btn-secondary" onclick="openSettingsModal({ focusApiKey: true })" style="padding: 4px 10px; font-size: 0.75rem; margin: 0;">設定で管理</button>
                 </div>
 
                 <input type="file" id="ai-file-input" accept="image/*, application/pdf" style="display: none;" onchange="handleAiFileSelected(event)">
@@ -960,11 +960,11 @@
     <div id="modal-settings" class="modal-overlay" style="z-index: 2200;" onclick="if (event.target === this) closeSettingsModal();">
         <div class="modal-content">
             <button class="close-btn" onclick="closeSettingsModal()">×</button>
-            <h2 class="text-main" style="margin: 0 0 12px 0; font-size: 1.25rem;">⚙️ 設定</h2>
+            <h2 class="text-main" style="margin: 0 0 12px 0; font-size: 1.25rem;">設定</h2>
 
             <div class="settings-section">
                 <div class="settings-section-title">表示テーマ</div>
-                <button type="button" id="btn-theme-toggle" class="btn btn-secondary js-theme-toggle" style="width: 100%; margin: 0; padding: 10px;" onclick="toggleTheme()">🌙 ダークモードに切替</button>
+                <button type="button" id="btn-theme-toggle" class="btn btn-secondary js-theme-toggle" style="width: 100%; margin: 0; padding: 10px;" onclick="toggleTheme()">ダークモードに切替</button>
             </div>
 
             <div class="settings-section">

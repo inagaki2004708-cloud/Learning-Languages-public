@@ -523,8 +523,8 @@
               </div>
 
                 <div class="card-container" id="word-card" onclick="toggleAnswer()">
-                    <div id="swipe-stamp-right" class="swipe-stamp is-right" aria-hidden="true">○ 正解</div>
-                    <div id="swipe-stamp-left" class="swipe-stamp is-left" aria-hidden="true">× 不正解</div>
+                    <div id="swipe-stamp-right" class="swipe-stamp is-right" aria-hidden="true">正解</div>
+                    <div id="swipe-stamp-left" class="swipe-stamp is-left" aria-hidden="true">不正解</div>
                     <div class="card-inner">
                         <div class="card-front">
                             <div class="word-text" id="card-front-text">読み込み中...</div>
@@ -540,8 +540,8 @@
             </div>
 
             <div class="controls" id="card-controls" style="display: flex; gap: 10px;">
-                <button class="btn btn-success" style="flex:1; font-size: 1.1rem; padding: 12px;" onclick="setWordStatus('correct')">⭕ 正解</button>
-                <button class="btn btn-danger" style="flex:1; font-size: 1.1rem; padding: 12px;" onclick="setWordStatus('wrong')">❌ 不正解</button>
+                <button class="btn btn-success" style="flex:1; font-size: 1.1rem; padding: 12px;" onclick="setWordStatus('correct')">正解</button>
+                <button class="btn btn-danger" style="flex:1; font-size: 1.1rem; padding: 12px;" onclick="setWordStatus('wrong')">不正解</button>
             </div>
             
             <div class="controls" id="next-controls" style="margin-top: 10px;">
@@ -554,7 +554,7 @@
 
             <div id="card-bp-gauge" class="bp-gauge-box">
                 <div class="bp-gauge-header">
-                    <span id="card-bp-label">🎯 10枚で +5 BP (0 / 10)</span>
+                    <span id="card-bp-label">10枚で +5 BP (0 / 10)</span>
                     <span id="card-bp-remain" class="text-primary">あと10枚</span>
                 </div>
                 <div class="bp-gauge-track">
@@ -569,7 +569,7 @@
             </div>
          </div>
 
-        <!-- 📁 タブ2: フォルダ & ゲーム起動 -->
+        <!-- タブ2: フォルダ & ゲーム起動 -->
         <div id="tab-panel-folders" class="main-tab-panel">
             <div id="folder-rush-launch-bar" class="rush-launch-bar">
                 <div class="rush-launch-row">
@@ -581,24 +581,24 @@
                 </div>
                 <div class="game-card-grid">
                     <button type="button" class="game-card-btn is-rush" id="btn-start-folder-rush" onclick="startFolderRush()">
-                        <span class="game-card-icon">⚡</span>
+                        <span class="game-card-icon"></span>
                         <span>50秒ラッシュ</span>
                         <span id="rush-launch-best" class="game-card-sub"></span>
                     </button>
                     <button type="button" class="game-card-btn is-quest" id="btn-start-folder-quest" onclick="startFolderQuest()">
-                        <span class="game-card-icon">🧭</span>
+                        <span class="game-card-icon"></span>
                         <span>冒険クエスト</span>
                         <span id="quest-launch-info" class="game-card-sub"></span>
                     </button>
                     <button type="button" class="game-card-btn is-spell" id="btn-start-folder-spell" onclick="startFolderSpell()">
-                        <span class="game-card-icon">✍️</span>
+                        <span class="game-card-icon"></span>
                         <span>スペル入力</span>
                         <span id="spell-launch-info" class="game-card-sub"></span>
                     </button>
                 </div>
             </div>
 
-            <button type="button" class="btn btn-secondary" style="width: 100%; margin: 4px 0 10px 0; padding: 10px; font-size: 0.88rem;" onclick="openGlobalWordSearch()">🔍 全カテゴリから単語を検索・並べ替え・移動</button>
+            <button type="button" class="btn btn-secondary" style="width: 100%; margin: 4px 0 10px 0; padding: 10px; font-size: 0.88rem;" onclick="openGlobalWordSearch()"> 全カテゴリから単語を検索・並べ替え・移動</button>
             <h3 class="text-sub" style="margin: 4px 0 4px 0; font-size: 1.05rem; text-align: center;">カテゴリー一覧</h3>
             <p class="text-muted" style="text-align:center; font-size: 0.78rem; margin-top: 0;">タップして学習・ゲーム・編集を選択</p>
             <div id="folder-grid" class="folder-grid"></div>
@@ -609,7 +609,7 @@
             </form>
         </div>
 
-        <!-- 📊 タブ3: 成績 -->
+        <!-- タブ3: 成績 -->
         <div id="tab-panel-stats" class="main-tab-panel">
             <div id="user-stats-hud" class="user-stats-hud">
                 <div class="stats-pill-group">
@@ -636,15 +636,15 @@
     <nav id="bottom-tab-bar" class="bottom-tab-bar" aria-label="メインナビゲーション">
         <button type="button" id="tab-btn-study" class="bottom-tab-btn is-active" onclick="switchMainTab('study')">
             <span id="study-due-badge" class="tab-due-badge" style="display:none;">0</span>
-            <span class="tab-icon">📖</span>
+            <span class="tab-icon"></span>
             <span>学習</span>
         </button>
         <button type="button" id="tab-btn-folders" class="bottom-tab-btn" onclick="switchMainTab('folders')">
-            <span class="tab-icon">📝</span>
+            <span class="tab-icon"></span>
             <span>テスト</span>
         </button>
         <button type="button" id="tab-btn-stats" class="bottom-tab-btn" onclick="switchMainTab('stats')">
-            <span class="tab-icon">📊</span>
+            <span class="tab-icon"></span>
             <span>成績</span>
         </button>
     </nav>
@@ -801,8 +801,8 @@
                 </div>
             </form>
             <div class="spell-sub-row">
-                <button id="btn-spell-hint" type="button" class="btn btn-secondary" style="flex:1; margin:0; padding: 9px; font-size: 0.85rem;" onclick="revealSpellHint()">💡 ヒントを1文字開く</button>
-                <button id="btn-spell-giveup" type="button" class="btn btn-secondary text-danger" style="flex:1; margin:0; padding: 9px; font-size: 0.85rem;" onclick="giveUpSpellQuestion()">❓ わからない</button>
+                <button id="btn-spell-hint" type="button" class="btn btn-secondary" style="flex:1; margin:0; padding: 9px; font-size: 0.85rem;" onclick="revealSpellHint()">ヒント</button>
+                <button id="btn-spell-giveup" type="button" class="btn btn-secondary text-danger" style="flex:1; margin:0; padding: 9px; font-size: 0.85rem;" onclick="giveUpSpellQuestion()">わからない</button>
             </div>
         </div>
 
@@ -5814,7 +5814,7 @@ window.speakCard = speakCard;
                 chip.classList.remove('is-review');
                 row.style.display = 'flex';
             } else if (currentMode === 'review') {
-                chip.textContent = '🔁 要復習（全フォルダ）';
+                chip.textContent = '要復習（全フォルダ）';
                 chip.classList.add('is-review');
                 row.style.display = 'flex';
             } else {

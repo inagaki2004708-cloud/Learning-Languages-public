@@ -2851,6 +2851,12 @@
                     } catch (redirectErr) {
                         sessionStorage.removeItem('auth_redirect_pending');
                         sessionStorage.removeItem('force_login_record');
+                        console.error(redirectErr);
+                        showBanner("サインインに失敗しました", "error");
+                        return;
+                    }
+                }
+                sessionStorage.removeItem('force_login_record');
                 if (e?.code === 'auth/popup-closed-by-user' || e?.code === 'auth/cancelled-popup-request') {
                     showBanner("ログインをキャンセルしました", "error");
                     return;

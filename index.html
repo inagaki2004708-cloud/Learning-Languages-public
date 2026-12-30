@@ -515,8 +515,8 @@
                         <button type="button" id="btn-card-menu" class="btn-card-menu" aria-label="カード操作メニュー" onclick="toggleCardMenu(event)">⋯</button>
                         <div id="card-action-menu" class="card-action-menu">
                             <button type="button" class="card-menu-item" onclick="closeCardMenu(); editCurrentCard();">✏️ このカードを編集</button>
-                            <button type="button" class="card-menu-item" onclick="closeCardMenu(); openMoveCategoryModal();">📁 カテゴリを移動</button>
-                            <button type="button" class="card-menu-item is-danger" onclick="closeCardMenu(); deleteCurrentCard();">🗑️ このカードを削除</button>
+                            <button type="button" class="card-menu-item" onclick="closeCardMenu(); openMoveCategoryModal();">カテゴリを移動</button>
+                            <button type="button" class="card-menu-item is-danger" onclick="closeCardMenu(); deleteCurrentCard();">このカードを削除</button>
                         </div>
                      </div>
                   </div>
@@ -879,7 +879,7 @@
             </form>
             <div class="cat-edit-sub-actions">
                 <button type="button" class="btn btn-secondary text-danger" onclick="resetCurrentCategory()">🔄 リセット</button>
-                <button type="button" id="btn-delete-category" class="btn btn-secondary text-danger" onclick="deleteCurrentCategory()">🗑️ カテゴリー削除</button>
+                <button type="button" id="btn-delete-category" class="btn btn-secondary text-danger" onclick="deleteCurrentCategory()">カテゴリー削除</button>
             </div>
             <div style="display:flex; gap:6px; margin-bottom: 12px;">
                 <button id="btn-modal-folder-rush" class="btn btn-rush" style="flex:1; margin:0; padding: 10px 4px; font-size: 0.78rem; white-space: nowrap;" onclick="startFolderRushFromEdit()">ラッシュ</button>
@@ -898,7 +898,7 @@
                 </div>
             </form>
             <div class="form-group ai-import-box" style="display: none;">
-                <h3 class="text-primary" style="margin: 0 0 5px 0; font-size: 1.1rem;">🤖 画像・PDFから自動生成</h3>
+                <h3 class="text-primary" style="margin: 0 0 5px 0; font-size: 1.1rem;">画像・PDFから自動生成</h3>
                 <p class="text-sub" style="font-size: 0.8rem; margin-bottom: 10px;">教科書や資料の画像・PDFを選ぶと、AIが単語と主な意味（2〜3つ）を自動抽出します。</p>
                 
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;">
@@ -907,7 +907,7 @@
                 </div>
 
                 <input type="file" id="ai-file-input" accept="image/*, application/pdf" style="display: none;" onchange="handleAiFileSelected(event)">
-                <button class="btn btn-primary" style="width: 100%; margin: 0;" onclick="document.getElementById('ai-file-input').click()">📁 ファイルを選択して自動作成</button>
+                <button class="btn btn-primary" style="width: 100%; margin: 0;" onclick="document.getElementById('ai-file-input').click()">ファイルを選択して自動作成</button>
                 <div id="ai-loading" class="text-primary" style="display: none; text-align: center; margin-top: 10px; font-weight: bold;">解析中... ⏳ しばらくお待ちください</div>
             </div>
             <div class="search-toolbar">
@@ -3055,7 +3055,7 @@
                 themeMeta.setAttribute('content', isDark ? '#0f172a' : '#f4f6f8');
             }
             document.querySelectorAll('.js-theme-toggle').forEach(btn => {
-                btn.textContent = isDark ? '☀️ ライトモードに切替' : '🌙 ダークモードに切替';
+                btn.textContent = isDark ? 'ライトモード' : 'ダークモード';
                 btn.setAttribute('aria-label', isDark ? 'ライトモードに切替' : 'ダークモードに切替');
             });
         }
@@ -4761,7 +4761,7 @@ window.speakCard = speakCard;
                         <span class="text-sub" style="font-size:0.9rem; display:inline-block; margin-top:3px;">${escapeHtml(item.meaning)}</span>
                     </div>
                     <div style="display:flex; flex-direction:column; gap:5px; flex-shrink:0;">
-                        <button type="button" class="btn btn-secondary btn-word-move" style="padding:6px; font-size:0.75rem; margin:0;">📁移動</button>
+                        <button type="button" class="btn btn-secondary btn-word-move" style="padding:6px; font-size:0.75rem; margin:0;">移動</button>
                         <button type="button" class="btn btn-secondary btn-word-edit" style="padding:6px; font-size:0.75rem; margin:0;">✏️編集</button>
                         <button type="button" class="btn btn-danger btn-word-delete" style="padding:6px; font-size:0.75rem; margin:0;">🗑️削除</button>
                     </div>
@@ -5360,10 +5360,10 @@ window.speakCard = speakCard;
                         <br>
                         <span class="text-sub" style="font-size:0.88rem; display:inline-block; margin-top:3px;">${escapeHtml(item.meaning)}</span>
                         <br>
-                        <span class="word-item-cat-tag">📁 ${escapeHtml(getCatName(item.category))}</span>
+                        <span class="word-item-cat-tag"> ${escapeHtml(getCatName(item.category))}</span>
                     </div>
                     <div style="display:flex; flex-direction:column; gap:5px; flex-shrink:0;">
-                        <button type="button" class="btn btn-secondary btn-word-move" style="padding:6px; font-size:0.75rem; margin:0;">📁移動</button>
+                        <button type="button" class="btn btn-secondary btn-word-move" style="padding:6px; font-size:0.75rem; margin:0;">移動</button>
                         <button type="button" class="btn btn-secondary btn-word-edit" style="padding:6px; font-size:0.75rem; margin:0;">✏️編集</button>
                         <button type="button" class="btn btn-danger btn-word-delete" style="padding:6px; font-size:0.75rem; margin:0;">🗑️削除</button>
                     </div>
@@ -5799,7 +5799,7 @@ window.speakCard = speakCard;
                     'fading': ' ・ 忘れかけ',
                     'shaky': ' ・ うろ覚え'
                 };
-                chip.textContent = `📁 ${getCatName(activeCategoryKey)}${subLabels[currentCategorySubMode] || ''}`;
+                chip.textContent = ` ${getCatName(activeCategoryKey)}${subLabels[currentCategorySubMode] || ''}`;
                 chip.classList.remove('is-review');
                 row.style.display = 'flex';
             } else if (currentMode === 'review') {

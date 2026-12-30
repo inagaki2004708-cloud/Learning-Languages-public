@@ -272,8 +272,8 @@
         .btn-card-dir { height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--btn-sec-border); background: var(--btn-sec-bg); color: var(--btn-sec-text); font-size: 0.72rem; font-weight: bold; cursor: pointer; white-space: nowrap; }
         .btn-card-dir.is-reversed { background: var(--primary-soft); color: var(--primary-text); border-color: var(--primary-border); }
         .card-container.is-swiping .card-inner { transition: none; }
-        .card-container.is-swipe-right .card-front, .card-container.is-swipe-right .card-back { border-color: var(--success); box-shadow: 0 0 0 2px var(--success); }
-        .card-container.is-swipe-left .card-front, .card-container.is-swipe-left .card-back { border-color: var(--danger); box-shadow: 0 0 0 2px var(--danger); }
+        .card-container.is-swipe-right .card-front, .card-container.is-swipe-right .card-back { border-color: var(--danger); box-shadow: 0 0 0 2px var(--danger); }
+        .card-container.is-swipe-left .card-front, .card-container.is-swipe-left .card-back { border-color: var(--success); box-shadow: 0 0 0 2px var(--success); }
         .ai-preview-row { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 10px; padding: 10px; margin-bottom: 8px; display: flex; align-items: flex-start; gap: 8px; }
         .ai-preview-row.is-dup { opacity: 0.72; }
         .ai-preview-fields { flex: 1; display: flex; flex-direction: column; gap: 4px; }
@@ -320,8 +320,8 @@
         /* Phase 2: スワイプ半透明ラベル */
         .swipe-stamp { position: absolute; top: 18px; padding: 6px 14px; border-radius: 10px; font-size: 1.05rem; font-weight: bold; border: 3px solid; opacity: 0; pointer-events: none; z-index: 10; transition: opacity 0.08s ease, transform 0.1s ease; background: rgba(255,255,255,0.88); }
         body.dark-mode .swipe-stamp { background: rgba(15,23,42,0.88); }
-        .swipe-stamp.is-right { left: 16px; color: var(--success); border-color: var(--success); transform: rotate(-10deg) scale(0.95); }
-        .swipe-stamp.is-left { right: 16px; color: var(--danger); border-color: var(--danger); transform: rotate(10deg) scale(0.95); }
+        .swipe-stamp.is-right { left: 16px; color: var(--danger); border-color: var(--danger); transform: rotate(-10deg) scale(0.95); }
+        .swipe-stamp.is-left { right: 16px; color: var(--success); border-color: var(--success); transform: rotate(10deg) scale(0.95); }
         .card-container.is-swipe-right .swipe-stamp.is-right { transform: rotate(-10deg) scale(1.04); }
         .card-container.is-swipe-left .swipe-stamp.is-left { transform: rotate(10deg) scale(1.04); }
 
@@ -335,6 +335,11 @@
         .settings-btn-row { display: flex; gap: 6px; margin-top: 8px; }
         .settings-btn-row .btn { flex: 1; margin: 0; padding: 9px 10px; font-size: 0.85rem; }
         .settings-note { font-size: 0.75rem; color: var(--text-muted); margin: 6px 0 0 0; line-height: 1.4; }
+        .settings-section.is-danger { border-color: var(--danger); }
+        .settings-section.is-danger .settings-section-title { color: var(--danger); }
+        body.dark-mode .settings-section.is-danger .settings-section-title { color: var(--danger-text); }
+        .settings-danger-list { display: flex; flex-direction: column; gap: 8px; }
+        .settings-danger-list .btn { width: 100%; margin: 0; padding: 10px 12px; font-size: 0.88rem; }
         .api-key-status { display: inline-flex; align-items: center; font-size: 0.72rem; font-weight: bold; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
         .api-key-status.is-saved { background: var(--success-bg); color: var(--success-text); }
         .api-key-status.is-unset { background: var(--warn-bg); color: var(--warn-text); }
@@ -511,8 +516,8 @@
               </div>
 
                 <div class="card-container" id="word-card" onclick="toggleAnswer()">
-                    <div id="swipe-stamp-right" class="swipe-stamp is-right" aria-hidden="true">正解</div>
-                    <div id="swipe-stamp-left" class="swipe-stamp is-left" aria-hidden="true">不正解</div>
+                    <div id="swipe-stamp-right" class="swipe-stamp is-right" aria-hidden="true">不正解</div>
+                    <div id="swipe-stamp-left" class="swipe-stamp is-left" aria-hidden="true">正解</div>
                     <div class="card-inner">
                         <div class="card-front">
                             <div class="word-text" id="card-front-text">読み込み中...</div>
@@ -548,8 +553,8 @@
             </div>
             <div class="pc-shortcut-guide" aria-hidden="true">
                 <span><kbd>Space</kbd>/<kbd>Enter</kbd> 反転</span>
-                <span><kbd>←</kbd> 不正解</span>
-                <span><kbd>→</kbd> 正解</span>
+                <span><kbd>←</kbd> 正解</span>
+                <span><kbd>→</kbd> 不正解</span>
             </div>
          </div>
 
@@ -634,7 +639,7 @@
     <!-- ▼ Phase 2: 50秒ラッシュ専用ビュー -->
     <section id="rush-view" class="view-section">
         <div class="rush-header">
-            <button class="btn btn-secondary" style="margin:0; padding: 6px 12px; font-size: 0.8rem;" onclick="abortRush()">← 中断して戻る</button>
+            <button class="btn btn-secondary" style="margin:0; padding: 6px 12px; font-size: 0.8rem;" onclick="abortRush()">← 中断</button>
             <div id="rush-folder-name" class="text-sub" style="font-weight: bold; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"></div>
             <div id="rush-timer-text" class="text-main" style="font-weight: bold; font-size: 1.15rem; min-width: 48px; text-align: right;">50.0</div>
         </div>
@@ -932,6 +937,16 @@
                 <input type="file" id="data-import-input" accept=".json,.csv,application/json,text/csv" style="display: none;" onchange="handleDataImportSelected(event)">
                 <button type="button" class="btn btn-primary" style="width: 100%; margin: 8px 0 0 0; padding: 10px; font-size: 0.88rem;" onclick="document.getElementById('data-import-input').click()">JSON / CSV を一括読込</button>
                 <p class="settings-note">※CSVは <code>word,meaning,category,categoryName</code>（UTF-8 BOM付）で出力されます。同一カテゴリ内の重複単語は自動でスキップします。</p>
+            </div>
+
+            <div class="settings-section is-danger">
+                <div class="settings-section-title">データの初期化</div>
+                <div class="settings-danger-list">
+                    <button type="button" class="btn btn-secondary text-danger js-reset-btn" onclick="resetCurrentLangMemory()">記憶度のみリセット（現在の言語）</button>
+                    <button type="button" class="btn btn-danger js-reset-btn" onclick="resetCurrentLangData()">言語データを全削除（現在の言語）</button>
+                    <button type="button" class="btn btn-secondary text-danger js-reset-btn" onclick="resetGlobalProgress()">BP・連続記録をリセット（全言語共通）</button>
+                </div>
+                <p class="settings-note">※初期化はクラウド上のデータにも反映され、元に戻せません。必要な場合は先に「JSON書出」でバックアップしてください。英語を全削除した場合、「TOEIC初級」は自動では再登録されません。</p>
             </div>
 
             <div class="settings-section">
@@ -2048,7 +2063,7 @@
                 const ok = await showConfirmSheet({
                     title: '50秒ラッシュを中断',
                     message: '現在のスコア・進行状況は破棄されます。\n解答済みの記憶度は保存されます。中断しますか？',
-                    confirmText: '中断して戻る',
+                    confirmText: '中断',
                     isDanger: true
                 });
                 if (!ok) return;
@@ -2598,7 +2613,7 @@
                 const ok = await showConfirmSheet({
                     title: 'スペル入力を中断',
                     message: '現在の進行状況は破棄されます。\n解答済みの記憶度は保存されます。中断しますか？',
-                    confirmText: '中断して戻る',
+                    confirmText: '中断',
                     isDanger: true
                 });
                 if (!ok) return;
@@ -5309,6 +5324,309 @@ window.speakCard = speakCard;
             }
         }
 
+        let isResettingData = false;
+
+        function setResetButtonsDisabled(disabled) {
+            document.querySelectorAll('.js-reset-btn').forEach(btn => {
+                btn.disabled = Boolean(disabled);
+            });
+        }
+
+        function clearLastCardIdsForLang(uid, lang) {
+            const prefix = `last_card_id_${uid}_${lang}_`;
+            const keysToRemove = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && k.startsWith(prefix)) keysToRemove.push(k);
+            }
+            keysToRemove.forEach(k => localStorage.removeItem(k));
+        }
+
+        async function resetCurrentLangMemory() {
+            if (!currentUser) { showBanner("ログインが必要です", "error"); return; }
+            if (isResettingData) return;
+            if (!navigator.onLine) {
+                showBanner("オフラインのため初期化できません。通信環境を確認してください", "error");
+                return;
+            }
+            if (isQuotaBlocked()) {
+                showBanner("通信上限中のためしばらく待ってから再試行してください", "error");
+                return;
+            }
+
+            const targetUid = currentUser.uid;
+            const targetLang = currentLang;
+            const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
+            const langName = langConfig.name || targetLang;
+
+            const ok = await showConfirmSheet({
+                title: '記憶度のみリセット',
+                message: `「${langName}」の全単語の記憶度・復習履歴を未学習状態に戻します。\n単語やカテゴリー名、BP・連続記録は残ります。\nこの操作は元に戻せません。`,
+                confirmText: 'リセットする',
+                isDanger: true
+            });
+            if (!ok) return;
+
+            isResettingData = true;
+            setResetButtonsDisabled(true);
+            try {
+                stopSpeech();
+                if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
+                dirtyWordUpdates.clear();
+                savePendingUpdates();
+                if (flushPromise) {
+                    try { await flushPromise; } catch {}
+                }
+
+                const q = query(collection(db, langConfig.collectionSuffix), where("uid", "==", targetUid));
+                const snap = await getDocs(q);
+                if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
+
+                if (snap.empty) {
+                    showBanner("リセット対象の単語がありません", "error");
+                    return;
+                }
+
+                const now = new Date();
+                const resetFields = { ...createInitialMemoryFields(), updatedAt: now };
+                const docs = snap.docs;
+                for (let i = 0; i < docs.length; i += 450) {
+                    const batch = writeBatch(db);
+                    docs.slice(i, i + 450).forEach(d => {
+                        batch.update(d.ref, resetFields);
+                    });
+                    await batch.commit();
+                }
+
+                if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
+
+                const nextWords = [];
+                docs.forEach(d => {
+                    nextWords.push(normalizeWord({ id: d.id, ...d.data(), ...resetFields }));
+                });
+                wordsData = nextWords;
+                saveWordsCache(targetUid, targetLang, wordsData, Date.now());
+                clearCardUndo();
+                currentCategorySubMode = 'cat-all';
+                updateCategorySubModeUI();
+                refreshWordsUI();
+                showBanner(`「${langName}」の記憶度をリセットしました（${docs.length}件）`, "success");
+            } catch (e) {
+                markQuotaBlocked(e);
+                console.error(e);
+                showBanner("記憶度のリセットに失敗しました", "error");
+            } finally {
+                isResettingData = false;
+                setResetButtonsDisabled(false);
+                updateSyncStatusUI();
+            }
+        }
+
+        async function resetCurrentLangData() {
+            if (!currentUser) { showBanner("ログインが必要です", "error"); return; }
+            if (isResettingData) return;
+            if (!navigator.onLine) {
+                showBanner("オフラインのため初期化できません。通信環境を確認してください", "error");
+                return;
+            }
+            if (isQuotaBlocked()) {
+                showBanner("通信上限中のためしばらく待ってから再試行してください", "error");
+                return;
+            }
+
+            const targetUid = currentUser.uid;
+            const targetLang = currentLang;
+            const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
+            const langName = langConfig.name || targetLang;
+
+            const ok = await showConfirmSheet({
+                title: '言語データを全削除',
+                message: `「${langName}」の全単語・カスタムカテゴリー名・この言語のテスト成績をすべて削除します。\n（他言語のデータとBP・連続記録は残ります）\nこの操作は元に戻せません。先にJSON書出でのバックアップを推奨します。`,
+                confirmText: 'すべて削除する',
+                isDanger: true
+            });
+            if (!ok) return;
+
+            isResettingData = true;
+            setResetButtonsDisabled(true);
+            try {
+                stopSpeech();
+                rushLoop.abort();
+                resetSpellState();
+                if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
+                dirtyWordUpdates.clear();
+                savePendingUpdates();
+                if (flushPromise) {
+                    try { await flushPromise; } catch {}
+                }
+                if (userStatsSyncTimer || userStats?.pendingSync) {
+                    await flushUserStats();
+                } else if (userStatsFlushPromise) {
+                    try { await userStatsFlushPromise; } catch {}
+                }
+
+                const q = query(collection(db, langConfig.collectionSuffix), where("uid", "==", targetUid));
+                const snap = await getDocs(q);
+                if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
+
+                const docs = snap.docs;
+                for (let i = 0; i < docs.length; i += 450) {
+                    const batch = writeBatch(db);
+                    docs.slice(i, i + 450).forEach(d => {
+                        batch.delete(d.ref);
+                    });
+                    await batch.commit();
+                }
+
+                // 英語は自動シードの復活を防ぐため seededPacks の完了フラグを維持
+                const nextSeededPacks = targetLang === 'en'
+                    ? { ...(loadedSeededPacks || {}), [EN_SEED_PACK_KEY]: true }
+                    : { ...(loadedSeededPacks || {}) };
+                const nextOrder = [...DEFAULT_CAT_KEYS];
+
+                await setDoc(
+                    doc(db, "categorySettings", `${targetUid}_${targetLang}`),
+                    {
+                        uid: targetUid,
+                        names: {},
+                        order: nextOrder,
+                        seededPacks: nextSeededPacks
+                    }
+                );
+
+                // 現在の言語のテスト成績（byLang[targetLang]）を削除
+                const nowMs = Date.now();
+                await setDoc(
+                    doc(db, "userStats", targetUid),
+                    {
+                        byLang: { [targetLang]: deleteField() },
+                        updatedAt: new Date(nowMs)
+                    },
+                    { merge: true }
+                );
+
+                if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
+
+                wordsData = [];
+                quizWords = [];
+                currentIndex = 0;
+                currentMode = 'all';
+                currentCategorySubMode = 'cat-all';
+                customCatNames = {};
+                loadedCatOrder = nextOrder;
+                loadedSeededPacks = nextSeededPacks;
+                activeCategoryKey = null;
+                activeGameFolderKey = null;
+                activeEditCategory = 'cat_default';
+                activeSheetCategory = null;
+                currentRushCategoryKey = null;
+                currentSpellCategoryKey = null;
+                currentRushQuestion = null;
+                showEmptyFolders = false;
+
+                saveWordsCache(targetUid, targetLang, [], nowMs);
+                saveCatCache(targetUid, targetLang, {}, nextOrder, nowMs, nextSeededPacks);
+                clearLastCardIdsForLang(targetUid, targetLang);
+
+                const nextByLang = { ...(userStats?.byLang || {}) };
+                delete nextByLang[targetLang];
+                const nextStats = {
+                    ...(userStats || createDefaultUserStats()),
+                    byLang: nextByLang,
+                    updatedAt: nowMs,
+                    pendingSync: Boolean(userStats?.pendingSync)
+                };
+                saveUserStatsLocal(nextStats);
+                localStorage.setItem(`user_stats_fetched_at_${targetUid}`, String(nowMs));
+
+                clearCardUndo();
+                cancelEditMode();
+                updateCategorySubModeUI();
+                refreshWordsUI();
+                renderImportTargetCategories();
+                updateUserStatsHUD();
+                showBanner(`「${langName}」のデータを初期化しました（${docs.length}件削除）`, "success");
+            } catch (e) {
+                markQuotaBlocked(e);
+                console.error(e);
+                showBanner("言語データの初期化に失敗しました", "error");
+            } finally {
+                isResettingData = false;
+                setResetButtonsDisabled(false);
+                updateSyncStatusUI();
+            }
+        }
+
+        async function resetGlobalProgress() {
+            if (!currentUser) { showBanner("ログインが必要です", "error"); return; }
+            if (isResettingData) return;
+            if (!navigator.onLine) {
+                showBanner("オフラインのため初期化できません。通信環境を確認してください", "error");
+                return;
+            }
+            if (isQuotaBlocked()) {
+                showBanner("通信上限中のためしばらく待ってから再試行してください", "error");
+                return;
+            }
+
+            const ok = await showConfirmSheet({
+                title: 'BP・連続記録をリセット',
+                message: '全言語共通の BP・連続学習日数・10枚達成ゲージを 0 にリセットします。\n※単語や各言語のラッシュ最高点・スペルクリア回数は残ります。\nこの操作は元に戻せません。',
+                confirmText: 'リセットする',
+                isDanger: true
+            });
+            if (!ok) return;
+
+            const targetUid = currentUser.uid;
+            isResettingData = true;
+            setResetButtonsDisabled(true);
+            try {
+                if (userStatsSyncTimer || userStats?.pendingSync) {
+                    await flushUserStats();
+                } else if (userStatsFlushPromise) {
+                    try { await userStatsFlushPromise; } catch {}
+                }
+
+                const nowMs = Date.now();
+                await setDoc(
+                    doc(db, "userStats", targetUid),
+                    {
+                        totalBp: 0,
+                        streakDays: 0,
+                        lastStudyDate: null,
+                        updatedAt: new Date(nowMs)
+                    },
+                    { merge: true }
+                );
+
+                if (!currentUser || currentUser.uid !== targetUid) return;
+
+                const counterKey = getCardBpCounterKey();
+                if (counterKey) localStorage.removeItem(counterKey);
+
+                const nextStats = {
+                    ...(userStats || createDefaultUserStats()),
+                    totalBp: 0,
+                    streakDays: 0,
+                    lastStudyDate: null,
+                    updatedAt: nowMs,
+                    pendingSync: Boolean(userStats?.pendingSync)
+                };
+                saveUserStatsLocal(nextStats);
+                localStorage.setItem(`user_stats_fetched_at_${targetUid}`, String(nowMs));
+                updateCardBpGauge();
+                showBanner("BP・連続記録をリセットしました", "success");
+            } catch (e) {
+                markQuotaBlocked(e);
+                console.error(e);
+                showBanner("BP・連続記録のリセットに失敗しました", "error");
+            } finally {
+                isResettingData = false;
+                setResetButtonsDisabled(false);
+                updateSyncStatusUI();
+            }
+        }
+
         window.openSettingsModal = openSettingsModal;
         window.closeSettingsModal = closeSettingsModal;
         window.saveApiKeyFromSettings = saveApiKeyFromSettings;
@@ -5327,6 +5645,9 @@ window.speakCard = speakCard;
         window.handleDataImportSelected = handleDataImportSelected;
         window.createNewCategory = createNewCategory;
         window.deleteCurrentCategory = deleteCurrentCategory;
+        window.resetCurrentLangMemory = resetCurrentLangMemory;
+        window.resetCurrentLangData = resetCurrentLangData;
+        window.resetGlobalProgress = resetGlobalProgress;
         window.flushPendingBeforeReload = async () => {
             savePendingUpdates();
             await Promise.allSettled([flushDirtyWords(), flushUserStats()]);
@@ -5499,7 +5820,7 @@ window.speakCard = speakCard;
             }
         });
 
-        // カード左右スワイプ操作（右＝正解 / 左＝不正解）
+        // カード左右スワイプ操作（左＝正解 / 右＝不正解）
         (() => {
             const cardEl = document.getElementById('word-card');
             if (!cardEl) return;
@@ -5576,7 +5897,7 @@ window.speakCard = speakCard;
                 if (Math.abs(finalDx) >= SWIPE_COMMIT_PX && Math.abs(finalDx) > Math.abs(finalDy) * 1.4) {
                     suppressNextCardClick = true;
                     setTimeout(() => { suppressNextCardClick = false; }, 350);
-                    setWordStatus(finalDx > 0 ? 'correct' : 'wrong');
+                    setWordStatus(finalDx < 0 ? 'correct' : 'wrong');
                 }
             };
 
@@ -5602,10 +5923,10 @@ window.speakCard = speakCard;
                 if (e.code === 'Space' || e.code === 'Enter') {
                     e.preventDefault();
                     toggleAnswer();
-                } else if (e.code === 'ArrowRight') {
+                } else if (e.code === 'ArrowLeft') {
                     e.preventDefault();
                     setWordStatus('correct');
-                } else if (e.code === 'ArrowLeft') {
+                } else if (e.code === 'ArrowRight') {
                     e.preventDefault();
                     setWordStatus('wrong');
                 } else if ((e.code === 'ArrowDown' || e.code === 'KeyS') && currentMode !== 'category') {

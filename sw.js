@@ -1,5 +1,5 @@
 // sw.js
-const CACHE_NAME = 'english-pro-cache-v22'; 
+const CACHE_NAME = 'english-pro-cache-v23'; 
 const urlsToCache = [
     './',
     './index.html',

@@ -561,6 +561,7 @@
         <div id="tab-panel-folders" class="main-tab-panel">
             <div id="folder-rush-launch-bar" class="rush-launch-bar">
                 <div class="rush-launch-row">
+                    <select id="game-folder-select" class="rush-dir-select" aria-label="対象カテゴリー" onchange="handleGameFolderSelect(this.value)"></select>
                     <select id="rush-direction-select" class="rush-dir-select" onchange="setRushDirection(this.value)">
                         <option value="word_to_meaning">単語 → 意味</option>
                         <option value="meaning_to_word">意味 → 単語</option>
@@ -767,7 +768,10 @@
                         <span>スペル</span>
                         <span id="sheet-spell-sub" class="game-card-sub"></span>
                     </button>
-                  </div>
+                </div>
+                <button type="button" id="btn-sheet-edit" class="sheet-action-btn" onclick="openCategoryEditFromSheet()">
+                    <span>単語の追加・編集・管理</span>
+                </button>
             </div>
       </div>
 </div>
@@ -1183,6 +1187,7 @@
         const dirtyWordUpdates = new Map(); // wordId -> patchObject
         let flushTimer = null;
         let isFlushing = false;
+        let flushPromise = null;
 
         // 読み取り上限対策: キャッシュTTL・429クールダウン・多重取得ガード
         const READ_CACHE_TTL_MS = 10 * 60 * 1000; // 10分
@@ -1426,10 +1431,14 @@
         }
 
         async function flushDirtyWords() {
-            if (!currentUser || isFlushing || dirtyWordUpdates.size === 0) return;
+            while (flushPromise) {
+                const ok = await flushPromise;
+                if (!ok) return false;
+            }
+            if (!currentUser || isFlushing || dirtyWordUpdates.size === 0) return true;
             if (!navigator.onLine || isQuotaBlocked()) {
                 updateSyncStatusUI();
-                return;
+                return false;
             }
             if (flushTimer) {
                 clearTimeout(flushTimer);
@@ -1442,34 +1451,42 @@
             const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
             const snapshot = Array.from(dirtyWordUpdates.entries());
 
-            try {
-                for (let i = 0; i < snapshot.length; i += 450) {
-                    const chunk = snapshot.slice(i, i + 450);
-                    const batch = writeBatch(db);
-                    for (const [id, patch] of chunk) {
-                        batch.update(doc(db, langConfig.collectionSuffix, id), patch);
-                    }
-                    await batch.commit();
-
-                    if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
-                        // コミット中に再更新されていないエントリだけキューから削除
-                        for (const [id, sentPatch] of chunk) {
-                            if (dirtyWordUpdates.get(id) === sentPatch) {
-                                dirtyWordUpdates.delete(id);
-                            }
+            const run = (async () => {
+                let succeeded = false;
+                try {
+                    for (let i = 0; i < snapshot.length; i += 450) {
+                        const chunk = snapshot.slice(i, i + 450);
+                        const batch = writeBatch(db);
+                        for (const [id, patch] of chunk) {
+                            batch.update(doc(db, langConfig.collectionSuffix, id), patch);
                         }
-                        savePendingUpdates();
-                        saveWordsCache(targetUid, targetLang, wordsData);
+                        await batch.commit();
+
+                        if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) {
+                            // コミット中に再更新されていないエントリだけキューから削除
+                            for (const [id, sentPatch] of chunk) {
+                                if (dirtyWordUpdates.get(id) === sentPatch) {
+                                    dirtyWordUpdates.delete(id);
+                                }
+                            }
+                            savePendingUpdates();
+                            saveWordsCache(targetUid, targetLang, wordsData);
+                        }
                     }
+                    succeeded = true;
+                } catch (e) {
+                    markQuotaBlocked(e);
+                    console.warn("バッチ同期に失敗しました（次回再送）:", e);
+                    if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) savePendingUpdates();
+                } finally {
+                    isFlushing = false;
+                    if (flushPromise === run) flushPromise = null;
+                    updateSyncStatusUI();
                 }
-            } catch (e) {
-                markQuotaBlocked(e);
-                console.warn("バッチ同期に失敗しました（次回再送）:", e);
-                if (currentUser && currentUser.uid === targetUid && currentLang === targetLang) savePendingUpdates();
-            } finally {
-                isFlushing = false;
-                updateSyncStatusUI();
-            }
+                return succeeded;
+            })();
+            flushPromise = run;
+            return run;
         }
 
         // Phase 2: userStats・50秒ラッシュ状態とヘルパー
@@ -1484,6 +1501,7 @@
 
         let userStatsSyncTimer = null;
         let isSyncingUserStats = false;
+        let userStatsFlushPromise = null;
 
         function getCardBpCounterKey() {
             return currentUser ? `card_bp_counter_${currentUser.uid}` : null;
@@ -1517,10 +1535,14 @@
         }
 
         async function flushUserStats() {
-            if (!currentUser || !userStats || isSyncingUserStats || !userStats.pendingSync) return;
+            while (userStatsFlushPromise) {
+                const ok = await userStatsFlushPromise;
+                if (!ok) return false;
+            }
+            if (!currentUser || !userStats || isSyncingUserStats || !userStats.pendingSync) return true;
             if (!navigator.onLine || isQuotaBlocked()) {
                 updateSyncStatusUI();
-                return;
+                return false;
             }
             if (userStatsSyncTimer) {
                 clearTimeout(userStatsSyncTimer);
@@ -1536,31 +1558,37 @@
                 byLang: userStats.byLang || {},
                 updatedAt: Number(userStats.updatedAt) || Date.now()
             };
-            let succeeded = false;
-            try {
-                await setDoc(doc(db, "userStats", targetUid), {
-                    totalBp: snapshot.totalBp,
-                    streakDays: snapshot.streakDays,
-                    lastStudyDate: snapshot.lastStudyDate,
-                    byLang: snapshot.byLang,
-                    updatedAt: new Date(snapshot.updatedAt)
-                }, { merge: true });
-                succeeded = true;
-                if (currentUser && currentUser.uid === targetUid && userStats && userStats.updatedAt === snapshot.updatedAt) {
-                    userStats.pendingSync = false;
-                    const lsKey = getUserStatsStorageKey();
-                    if (lsKey) localStorage.setItem(lsKey, JSON.stringify(userStats));
+            const run = (async () => {
+                let succeeded = false;
+                try {
+                    await setDoc(doc(db, "userStats", targetUid), {
+                        totalBp: snapshot.totalBp,
+                        streakDays: snapshot.streakDays,
+                        lastStudyDate: snapshot.lastStudyDate,
+                        byLang: snapshot.byLang,
+                        updatedAt: new Date(snapshot.updatedAt)
+                    }, { merge: true });
+                    succeeded = true;
+                    if (currentUser && currentUser.uid === targetUid && userStats && userStats.updatedAt === snapshot.updatedAt) {
+                        userStats.pendingSync = false;
+                        const lsKey = getUserStatsStorageKey();
+                        if (lsKey) localStorage.setItem(lsKey, JSON.stringify(userStats));
+                    }
+                } catch (e) {
+                    markQuotaBlocked(e);
+                    console.warn("userStatsのクラウド保存に失敗（ローカル保存済み）:", e);
+                } finally {
+                    isSyncingUserStats = false;
+                    if (userStatsFlushPromise === run) userStatsFlushPromise = null;
+                    updateSyncStatusUI();
+                    if (succeeded && navigator.onLine && currentUser && currentUser.uid === targetUid && userStats && userStats.pendingSync) {
+                        scheduleUserStatsSync(1500);
+                    }
                 }
-            } catch (e) {
-                markQuotaBlocked(e);
-                console.warn("userStatsのクラウド保存に失敗（ローカル保存済み）:", e);
-            } finally {
-                isSyncingUserStats = false;
-                updateSyncStatusUI();
-                if (succeeded && navigator.onLine && currentUser && currentUser.uid === targetUid && userStats && userStats.pendingSync) {
-                    scheduleUserStatsSync(1500);
-                }
-            }
+                return succeeded;
+            })();
+            userStatsFlushPromise = run;
+            return run;
         }
 
         function updateCardBpGauge() {
@@ -1740,6 +1768,8 @@
                     markQuotaBlocked(e);
                     console.warn("userStatsの読み込みエラー（ローカル値を使用）:", e);
                 }
+            } else if (userStats.pendingSync && navigator.onLine && !isQuotaBlocked()) {
+                flushUserStats();
             }
             updateUserStatsHUD();
             updateSyncStatusUI();
@@ -1961,10 +1991,16 @@
                     mistakesWrap.style.display = 'none';
                 }
 
+                const finishedUid = currentUser?.uid;
+                const finishedLang = currentLang;
+                const finishedCatKey = currentRushCategoryKey;
                 await flushDirtyWords();
-                const { isNewFolderBest } = await saveUserStatsAfterRush(currentRushCategoryKey, summary);
-                document.getElementById('rush-result-new-record').style.display =
-                    isNewFolderBest && summary.score > 0 ? 'block' : 'none';
+                if (!currentUser || currentUser.uid !== finishedUid || currentLang !== finishedLang || !finishedCatKey) return;
+                const { isNewFolderBest } = await saveUserStatsAfterRush(finishedCatKey, summary);
+                if (currentRushCategoryKey === finishedCatKey) {
+                    document.getElementById('rush-result-new-record').style.display =
+                        isNewFolderBest && summary.score > 0 ? 'block' : 'none';
+                }
                 renderFolders();
             }
         });
@@ -2074,7 +2110,7 @@
                 listeningBtn.classList.toggle('is-off', !questListeningEnabled);
             }
             document.querySelectorAll('.js-autospeak-toggle').forEach(btn => {
-                btn.textContent = autoSpeakCardEnabled ? '🗣️ ' : '🗣️ ';
+                btn.textContent = autoSpeakCardEnabled ? '読み上げON ' : '読み上げOFF';
                 btn.classList.toggle('is-off', !autoSpeakCardEnabled);
             });
             document.querySelectorAll('.js-speech-rate').forEach(sel => {
@@ -2511,11 +2547,13 @@
                 mistakesWrap.style.display = 'none';
             }
 
+            const finishedUid = currentUser?.uid;
+            const finishedLang = currentLang;
             await flushDirtyWords();
+            if (!currentUser || currentUser.uid !== finishedUid || currentLang !== finishedLang) return;
             await saveUserStatsAfterSpell({ bpEarned });
             updateSpellLaunchUI();
             renderFolders();
-        }
 
         function startFolderSpell(categoryKey) {
             if (!currentUser) {
@@ -2659,8 +2697,11 @@
         document.getElementById('input-word').placeholder = `学習項目を入力 (${langConfig.label})`;
 
         await loadCategoryNames();
+        if (!currentUser || currentUser.uid !== user.uid) return;
         await loadUserStats();
+        if (!currentUser || currentUser.uid !== user.uid) return;
         await loadWords();
+        if (!currentUser || currentUser.uid !== user.uid) return;
         updateCardBpGauge();
         updateAudioSettingsUI();
         updateApiKeyStatusUI();
@@ -2764,9 +2805,8 @@
                 savePendingUpdates();
                 await flushDirtyWords();
                 await flushUserStats();
+                closeModals();
                 await signOut(auth);
-                dismissPendingConfirmSheet();
-                document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
                 customCatNames = {};
                 loadedCatOrder = null;
                 loadedSeededPacks = {};
@@ -3017,10 +3057,10 @@ async function resetCurrentCategory() {
                     dirtyWordUpdates.delete(item.id);
                 }
                 savePendingUpdates();
+                await flushDirtyWords();
                 for (let i = 0; i < targetWords.length; i += 450) {
                     const batch = writeBatch(db);
-                    const chunk = targetWords.slice(i, i + 450);
-                    chunk.forEach(item => {
+                    targetWords.slice(i, i + 450).forEach(item => {
                         batch.delete(doc(db, langConfig.collectionSuffix, item.id));
                     });
                     await batch.commit();
@@ -3072,11 +3112,17 @@ async function resetCurrentCategory() {
                 return;
             }
 
+            const targetUid = currentUser?.uid;
+            const targetLang = currentLang;
+            const targetCat = activeEditCategory;
             document.getElementById('ai-loading').style.display = 'block';
 
             try {
                 const base64Data = await fileToBase64(file);
                 const extractedWords = await callGeminiVisionAPI(apiKey, base64Data, file.type);
+                if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang || activeEditCategory !== targetCat) {
+                    return;
+                }
 
                 if (!extractedWords || extractedWords.length === 0) {
                     throw new Error("単語を検出できませんでした。");
@@ -3167,6 +3213,7 @@ async function resetCurrentCategory() {
         }
 
         let skipNextPopstate = false;
+        let modalHistoryDepth = 0;
 
         function cancelAiPreview() {
             aiPreviewItems = [];
@@ -3486,22 +3533,29 @@ async function resetCurrentCategory() {
                         cached ? "通信上限のためキャッシュデータを表示しています" : "単語データの読み込みに失敗しました",
                         "error"
                     );
-                    if (!cached) return;
+                    if (!cached) {
+                        const frontText = document.getElementById('card-front-text');
+                        if (frontText) frontText.textContent = '読み込みに失敗しました';
+                        if (wordsFetchInFlight?.key === reqKey) wordsFetchInFlight = null;
+                        return;
+                    }
+                }
+
+                try {
+                    // 未送信の記憶度更新があればメモリに上書き復元し、裏で再送を試みる
+                    restorePendingUpdatesToMemory();
+                    if (dirtyWordUpdates.size > 0) {
+                        scheduleFlush(500);
+                    }
+                    if (fetchedFromServer && targetLang === 'en' && !loadedSeededPacks?.[EN_SEED_PACK_KEY]) {
+                        await seedDefaultEnglishToeicIfNeeded(targetUid, targetLang);
+                    }
+                    refreshWordsUI();
                 } finally {
                     if (wordsFetchInFlight?.key === reqKey) {
                         wordsFetchInFlight = null;
                     }
                 }
-
-                // 未送信の記憶度更新があればメモリに上書き復元し、裏で再送を試みる
-                restorePendingUpdatesToMemory();
-                if (dirtyWordUpdates.size > 0) {
-                    scheduleFlush(500);
-                }
-                if (fetchedFromServer && targetLang === 'en' && !loadedSeededPacks?.[EN_SEED_PACK_KEY]) {
-                    await seedDefaultEnglishToeicIfNeeded(targetUid, targetLang);
-                }
-                refreshWordsUI();
             })();
 
             wordsFetchInFlight = { key: reqKey, promise: fetchPromise };
@@ -3865,16 +3919,36 @@ window.speakCard = speakCard;
         async function deleteCurrentCard() {
             if (quizWords.length === 0 || !currentUser) return;
             const current = quizWords[currentIndex];
-            const ok = await showConfirmSheet({
-                title: 'カードを削除',
-                message: `「${current.word}」を削除しますか？\nこの操作は元に戻せません。`,
-                confirmText: '削除する',
-                isDanger: true
-            });
-            if (!ok) return;
-
             const targetUid = currentUser.uid;
-            const targetLang = currentLang;
+                const targetLang = currentLang;
+
+                const ok = await showConfirmSheet({
+                    title: isJson ? 'JSONインポートの確認' : 'CSVインポートの確認',
+                    message: `新規 ${toAdd.length}件を登録します（重複スキップ ${skipCount}件）。${catNote}${langWarning}`,
+                    confirmText: '登録する',
+                    isDanger: false
+                });
+                if (!ok) return;
+
+                await flushDirtyWords();
+                if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
+                const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
+
+                if (Object.keys(catNamePatch).length > 0 || orderChanged) {
+                    const settingPatch = { uid: targetUid };
+                    if (Object.keys(catNamePatch).length > 0) settingPatch.names = catNamePatch;
+                    if (orderChanged) settingPatch.order = nextOrder;
+                    await setDoc(
+                        doc(db, "categorySettings", `${targetUid}_${targetLang}`),
+                        settingPatch,
+                        { merge: true }
+                    );
+                    if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
+                    Object.assign(customCatNames, catNamePatch);
+                    if (orderChanged) loadedCatOrder = nextOrder;
+                    saveCatCache(targetUid, targetLang, customCatNames, loadedCatOrder);
+                    syncCatKeys();
+                }
             const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
             try {
                 removePendingWord(current.id);
@@ -4043,7 +4117,9 @@ window.speakCard = speakCard;
             document.getElementById('btn-save-word').textContent = "更新する";
             document.getElementById('btn-save-word').className = "btn btn-success";
             document.getElementById('btn-cancel-edit').style.display = "block";
-            document.getElementById('modal-cat-edit').scrollTo({top:0, behavior:'smooth'});
+            const modal = document.getElementById('modal-cat-edit');
+            modal?.scrollTo({ top: 0, behavior: 'smooth' });
+            modal?.querySelector('.modal-content')?.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function cancelEditMode() {
@@ -4080,6 +4156,7 @@ window.speakCard = speakCard;
                     wordsData = wordsData.filter(w => w.id !== id);
                     saveWordsCache(targetUid, targetLang, wordsData);
                     showBanner("学習項目を削除しました", "success");
+                    if (isEditMode && document.getElementById('edit-id')?.value === id) cancelEditMode();
                     if (lastCardUndo?.wordId === id) clearCardUndo();
                     refreshWordsUI();
                 }
@@ -4215,7 +4292,6 @@ window.speakCard = speakCard;
                 ? (folderBest > 0 ? `ベスト ${folderBest}点` : '未記録')
                 : '3語以上必要';
 
-            document.getElementById('btn-sheet-quest').disabled = !questPlayable;
             document.getElementById('btn-sheet-spell').disabled = !spellPlayable;
             document.getElementById('sheet-spell-sub').textContent = spellPlayable ? '最大8問' : '1語以上必要';
 
@@ -4337,12 +4413,13 @@ window.speakCard = speakCard;
         }
         function closeModals() {
             dismissPendingConfirmSheet();
-            const isOpen = Array.from(document.querySelectorAll('.modal-overlay')).some(m => m.style.display === 'flex');
             document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
             renderFolders();
-            if (isOpen && history.state && history.state.modal) {
-                skipNextPopstate = true;
-                history.back();
+            if (modalHistoryDepth > 0 && history.state && history.state.modal) {
+                const steps = modalHistoryDepth;
+                modalHistoryDepth = 0;
+                skipPopstateCount += 1;
+                history.go(-steps);
             }
         }
 
@@ -4442,7 +4519,11 @@ window.speakCard = speakCard;
                 currentSpellCategoryKey = null;
                 currentRushQuestion = null;
                 showEmptyFolders = false;
-
+                const subControls = document.getElementById('category-submode-controls');
+                if (subControls) subControls.style.display = 'none';
+                document.getElementById('btn-mode-all').className = 'btn btn-primary';
+                document.getElementById('btn-mode-cat').className = 'btn btn-secondary';
+                updateCategorySubModeUI();
                 const frontText = document.getElementById('card-front-text');
                 if (frontText) frontText.textContent = '読み込み中...';
                 showView('main-view');
@@ -4566,7 +4647,7 @@ window.speakCard = speakCard;
             }, duration);
         }
 
-        function escapeHtml(str) { return (!str) ? '' : str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+        function escapeHtml(str) { return (str == null) ? '' : String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
         function escapeJs(str) { return (!str) ? '' : str.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"'); }
 
         window.loginWithGoogle = loginWithGoogle; window.logout = logout; window.showView = showView; window.toggleAnswer = toggleAnswer; window.setWordStatus = setWordStatus; window.nextCard = nextCard; window.speakCard = speakCard; window.handleAddWord = handleAddWord; window.editWord = editWord; window.deleteWord = deleteWord; window.cancelEditMode = cancelEditMode; window.handleLangChange = handleLangChange;
@@ -4637,10 +4718,12 @@ window.speakCard = speakCard;
         function openModalLayer(id, { pushHistory = true, replaceHistory = false } = {}) {
             const el = document.getElementById(id);
             if (!el) return;
+            const wasOpen = el.style.display === 'flex';
             el.style.display = 'flex';
             if (replaceHistory) {
                 history.replaceState({ modal: true, modalId: id }, '', '');
-            } else if (pushHistory) {
+            } else if (pushHistory && !wasOpen) {
+                modalHistoryDepth += 1;
                 history.pushState({ modal: true, modalId: id }, '', '');
             }
         }
@@ -4650,8 +4733,9 @@ window.speakCard = speakCard;
             if (!el) return;
             const isOpen = el.style.display === 'flex';
             el.style.display = 'none';
-            if (isOpen && history.state && history.state.modal && history.state.modalId === id) {
-                skipNextPopstate = true;
+            if (isOpen && modalHistoryDepth > 0 && history.state && history.state.modal && history.state.modalId === id) {
+                modalHistoryDepth -= 1;
+                skipPopstateCount += 1;
                 history.back();
             }
         }
@@ -5377,12 +5461,13 @@ window.speakCard = speakCard;
 
         // モーダルが開いている時のみ、バックボタンでモーダルを閉じる
         window.addEventListener('popstate', () => {
-            if (skipNextPopstate) {
-                skipNextPopstate = false;
+            if (skipPopstateCount > 0) {
+                skipPopstateCount -= 1;
                 return;
             }
             const topId = MODAL_LAYER_ORDER.find(id => document.getElementById(id)?.style.display === 'flex');
             if (!topId) return;
+            if (modalHistoryDepth > 0) modalHistoryDepth -= 1;
             if (topId === 'modal-confirm') {
                 resolveConfirmSheet(false, { fromPopstate: true });
                 return;
@@ -5526,7 +5611,7 @@ window.speakCard = speakCard;
         document.addEventListener('keydown', (e) => {
             if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
             const tag = e.target?.tagName;
-            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A' || e.target?.isContentEditable) return;
             const modalOpen = Array.from(document.querySelectorAll('.modal-overlay')).some(m => m.style.display === 'flex');
             if (modalOpen) return;
 

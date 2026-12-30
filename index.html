@@ -2554,6 +2554,7 @@
             await saveUserStatsAfterSpell({ bpEarned });
             updateSpellLaunchUI();
             renderFolders();
+            }
 
         function startFolderSpell(categoryKey) {
             if (!currentUser) {
@@ -2962,6 +2963,7 @@
                     dirtyWordUpdates.delete(item.id);
                 }
                 savePendingUpdates();
+                await flushDirtyWords();
                 for (let i = 0; i < targetWords.length; i += 450) {
                     const batch = writeBatch(db);
                     targetWords.slice(i, i + 450).forEach(item => {
@@ -3212,7 +3214,7 @@ async function resetCurrentCategory() {
             });
         }
 
-        let skipNextPopstate = false;
+        let skipNextPopstate = 0;
         let modalHistoryDepth = 0;
 
         function cancelAiPreview() {
@@ -3919,36 +3921,15 @@ window.speakCard = speakCard;
         async function deleteCurrentCard() {
             if (quizWords.length === 0 || !currentUser) return;
             const current = quizWords[currentIndex];
+            const ok = await showConfirmSheet({
+                title: 'カードを削除',
+                message: `「${current.word}」を削除しますか？\nこの操作は元に戻せません。`,
+                confirmText: '削除する',
+                isDanger: true
+            });
+            if (!ok) return;
             const targetUid = currentUser.uid;
-                const targetLang = currentLang;
-
-                const ok = await showConfirmSheet({
-                    title: isJson ? 'JSONインポートの確認' : 'CSVインポートの確認',
-                    message: `新規 ${toAdd.length}件を登録します（重複スキップ ${skipCount}件）。${catNote}${langWarning}`,
-                    confirmText: '登録する',
-                    isDanger: false
-                });
-                if (!ok) return;
-
-                await flushDirtyWords();
-                if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
-                const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
-
-                if (Object.keys(catNamePatch).length > 0 || orderChanged) {
-                    const settingPatch = { uid: targetUid };
-                    if (Object.keys(catNamePatch).length > 0) settingPatch.names = catNamePatch;
-                    if (orderChanged) settingPatch.order = nextOrder;
-                    await setDoc(
-                        doc(db, "categorySettings", `${targetUid}_${targetLang}`),
-                        settingPatch,
-                        { merge: true }
-                    );
-                    if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
-                    Object.assign(customCatNames, catNamePatch);
-                    if (orderChanged) loadedCatOrder = nextOrder;
-                    saveCatCache(targetUid, targetLang, customCatNames, loadedCatOrder);
-                    syncCatKeys();
-                }
+            const targetLang = currentLang;
             const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
             try {
                 removePendingWord(current.id);
@@ -5267,6 +5248,9 @@ window.speakCard = speakCard;
                     ? `\n未設定のカテゴリ名 ${Object.keys(catNamePatch).length}件も復元します。`
                     : '';
 
+                const targetUid = currentUser.uid;
+                const targetLang = currentLang;
+
                 const ok = await showConfirmSheet({
                     title: isJson ? 'JSONインポートの確認' : 'CSVインポートの確認',
                     message: `新規 ${toAdd.length}件を登録します（重複スキップ ${skipCount}件）。${catNote}${langWarning}`,
@@ -5276,25 +5260,24 @@ window.speakCard = speakCard;
                 if (!ok) return;
 
                 await flushDirtyWords();
-                const langConfig = LANGUAGES[currentLang] || LANGUAGES.en;
+                if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
+                const langConfig = LANGUAGES[targetLang] || LANGUAGES.en;
 
                 if (Object.keys(catNamePatch).length > 0 || orderChanged) {
-                    const settingPatch = { uid: currentUser.uid };
+                    const settingPatch = { uid: targetUid };
                     if (Object.keys(catNamePatch).length > 0) settingPatch.names = catNamePatch;
                     if (orderChanged) settingPatch.order = nextOrder;
                     await setDoc(
-                        doc(db, "categorySettings", `${currentUser.uid}_${currentLang}`),
+                        doc(db, "categorySettings", `${targetUid}_${targetLang}`),
                         settingPatch,
                         { merge: true }
                     );
+                    if (!currentUser || currentUser.uid !== targetUid || currentLang !== targetLang) return;
                     Object.assign(customCatNames, catNamePatch);
                     if (orderChanged) loadedCatOrder = nextOrder;
-                    saveCatCache(currentUser.uid, currentLang, customCatNames, loadedCatOrder);
+                    saveCatCache(targetUid, targetLang, customCatNames, loadedCatOrder);
                     syncCatKeys();
                 }
-
-                const targetUid = currentUser.uid;
-                const targetLang = currentLang;
                 for (let i = 0; i < toAdd.length; i += 450) {
                     const batch = writeBatch(db);
                     const chunk = toAdd.slice(i, i + 450);

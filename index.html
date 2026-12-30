@@ -316,7 +316,6 @@
         /* Phase 2: 学習中コンテキストチップ */
         .study-context-row { display: flex; justify-content: center; width: 100%; margin: 4px 0 2px 0; }
         .study-context-chip { display: inline-flex; align-items: center; max-width: 100%; padding: 3px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: bold; background: var(--primary-soft); color: var(--primary-text); border: 1px solid var(--primary-border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-sizing: border-box; }
-        .study-context-chip.is-review { background: var(--warn-bg); color: var(--warn-text); border-color: transparent; }
 
         /* Phase 2: 10枚=+5 BP 進捗ゲージ & 音声3分離バー */
         .bp-gauge-box { width: 100%; margin-top: 12px; padding: 8px 10px; border-radius: 10px; background: var(--bg-surface); border: 1px solid var(--border-light); box-sizing: border-box; box-shadow: var(--shadow-sm); }
@@ -482,12 +481,11 @@
         
         <h1 id="view-title" style="margin-top: 2px; margin-bottom: 10px;">学習帳</h1>
 
-        <!-- 🃏 タブ1: 学習 -->
+        <!--  タブ1: 学習 -->
         <div id="tab-panel-study" class="main-tab-panel is-active">
             <div class="controls" style="margin-bottom: 5px; gap: 5px;">
                 <button class="btn btn-primary" id="btn-mode-all" style="flex:1; padding: 10px 5px; font-size: 0.85rem;" onclick="setQuizMode('all')">全問題</button>
                 <button class="btn btn-secondary" id="btn-mode-cat" style="flex:1; padding: 10px 5px; font-size: 0.85rem;" onclick="openCategoryQuizSelect()">カテゴリ学習</button>
-                <button class="btn btn-secondary" id="btn-mode-review" style="flex:1; padding: 10px 5px; font-size: 0.85rem;" onclick="setQuizMode('review')">復習</button>
             </div>
             
             <!-- ▼ カテゴリ学習時のサブモード切替ボタン行（フォルダ内5分類フィルタ） -->
@@ -4009,8 +4007,8 @@ async function resetCurrentCategory() {
             if (metaHeader) metaHeader.style.visibility = hasData ? 'visible' : 'hidden';
 
             if (!hasData) {
-                const isFilteredReview = currentMode === 'review' || (currentMode === 'category' && currentCategorySubMode !== 'cat-all');
-                document.getElementById('card-front-text').textContent = isFilteredReview ? "該当する復習完了🎉" : "項目がありません";
+                const isFilteredReview = currentMode === 'category' && currentCategorySubMode !== 'cat-all';
+                document.getElementById('card-front-text').textContent = isFilteredReview ? "該当する復習完了" : "項目がありません";
                 document.getElementById('card-back-text').textContent = "";
                 const backWordEl = document.getElementById('card-back-word');
                 if (backWordEl) backWordEl.textContent = "";
@@ -4098,7 +4096,6 @@ async function resetCurrentCategory() {
             const scoreDisplay = Math.round(computeEffectiveMemory(current, nowMs));
             const bpSuffix = bpEarned > 0 ? ` (+${bpEarned} BP!)` : '';
 
-            const removedFromReview = currentMode === 'review' && newBucket !== 'weak' && newBucket !== 'fading';
             const removedFromCatFilter =
                 currentMode === 'category' &&
                 currentCategorySubMode !== 'cat-all' &&
@@ -4114,14 +4111,14 @@ async function resetCurrentCategory() {
                 wordId: current.id,
                 prevFields,
                 prevIndex,
-                wasRemoved: removedFromReview || removedFromCatFilter,
+                wasRemoved: removedFromCatFilter,
                 counterKey,
                 prevCounterRaw,
                 statsChanged,
                 prevUserStats
             };
 
-            if (removedFromReview || removedFromCatFilter) {
+            if (removedFromCatFilter) {
                 quizWords.splice(currentIndex, 1);
                 if (currentIndex >= quizWords.length) currentIndex = 0;
                 renderCard({ autoSpeak: true });
@@ -5800,11 +5797,6 @@ window.speakCard = speakCard;
                     'shaky': ' ・ うろ覚え'
                 };
                 chip.textContent = ` ${getCatName(activeCategoryKey)}${subLabels[currentCategorySubMode] || ''}`;
-                chip.classList.remove('is-review');
-                row.style.display = 'flex';
-            } else if (currentMode === 'review') {
-                chip.textContent = '要復習（全フォルダ）';
-                chip.classList.add('is-review');
                 row.style.display = 'flex';
             } else {
                 row.style.display = 'none';
@@ -5824,7 +5816,6 @@ window.speakCard = speakCard;
 
             document.getElementById('btn-mode-all').className = mode === 'all' ? 'btn btn-primary' : 'btn btn-secondary';
             document.getElementById('btn-mode-cat').className = mode === 'category' ? 'btn btn-primary' : 'btn btn-secondary';
-            document.getElementById('btn-mode-review').className = mode === 'review' ? 'btn btn-primary' : 'btn btn-secondary';
 
             if (mode === 'category') {
                 if (categoryKey) {
@@ -5834,10 +5825,6 @@ window.speakCard = speakCard;
                 }
                 updateCategorySubModeUI();
                 applyCategoryFilter();
-            } else if (mode === 'review') {
-                activeCategoryKey = null;
-                // 苦手＋忘れかけの単語を優先度順に出題
-                quizWords = sortByPriority(filterByBucket(wordsData, 'due'));
             } else {
                 activeCategoryKey = null;
                 quizWords = [...wordsData];

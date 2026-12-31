@@ -945,7 +945,6 @@
                 <div class="settings-danger-list">
                     <button type="button" class="btn btn-secondary text-danger js-reset-btn" onclick="resetCurrentLangMemory()">記憶度のみリセット（現在の言語）</button>
                     <button type="button" class="btn btn-danger js-reset-btn" onclick="resetCurrentLangData()">言語データを全削除（現在の言語）</button>
-                    <button type="button" class="btn btn-secondary text-danger js-reset-btn" onclick="resetGlobalProgress()">BP・連続記録をリセット（全言語共通）</button>
                 </div>
                 <p class="settings-note">※初期化はクラウド上のデータにも反映され、元に戻せません。必要な場合は先に「JSON書出」でバックアップしてください。</p>
             </div>
@@ -5624,76 +5623,6 @@ window.speakCard = speakCard;
             }
         }
 
-        async function resetGlobalProgress() {
-            if (!currentUser) { showBanner("ログインが必要です", "error"); return; }
-            if (isResettingData) return;
-            if (!navigator.onLine) {
-                showBanner("オフラインのため初期化できません。通信環境を確認してください", "error");
-                return;
-            }
-            if (isQuotaBlocked()) {
-                showBanner("通信上限中のためしばらく待ってから再試行してください", "error");
-                return;
-            }
-
-            const ok = await showConfirmSheet({
-                title: 'BP・連続記録をリセット',
-                message: '全言語共通の BP・連続学習日数・10枚達成ゲージを 0 にリセットします。\n※単語や各言語のラッシュ最高点・スペルクリア回数は残ります。\nこの操作は元に戻せません。',
-                confirmText: 'リセットする',
-                isDanger: true
-            });
-            if (!ok) return;
-
-            const targetUid = currentUser.uid;
-            isResettingData = true;
-            setResetButtonsDisabled(true);
-            try {
-                if (userStatsSyncTimer || userStats?.pendingSync) {
-                    await flushUserStats();
-                } else if (userStatsFlushPromise) {
-                    try { await userStatsFlushPromise; } catch {}
-                }
-
-                const nowMs = Date.now();
-                await setDoc(
-                    doc(db, "userStats", targetUid),
-                    {
-                        totalBp: 0,
-                        streakDays: 0,
-                        lastStudyDate: null,
-                        updatedAt: new Date(nowMs)
-                    },
-                    { merge: true }
-                );
-
-                if (!currentUser || currentUser.uid !== targetUid) return;
-
-                const counterKey = getCardBpCounterKey();
-                if (counterKey) localStorage.removeItem(counterKey);
-
-                const nextStats = {
-                    ...(userStats || createDefaultUserStats()),
-                    totalBp: 0,
-                    streakDays: 0,
-                    lastStudyDate: null,
-                    updatedAt: nowMs,
-                    pendingSync: Boolean(userStats?.pendingSync)
-                };
-                saveUserStatsLocal(nextStats);
-                localStorage.setItem(`user_stats_fetched_at_${targetUid}`, String(nowMs));
-                updateCardBpGauge();
-                showBanner("BP・連続記録をリセットしました", "success");
-            } catch (e) {
-                markQuotaBlocked(e);
-                console.error(e);
-                showBanner("BP・連続記録のリセットに失敗しました", "error");
-            } finally {
-                isResettingData = false;
-                setResetButtonsDisabled(false);
-                updateSyncStatusUI();
-            }
-        }
-
         window.openSettingsModal = openSettingsModal;
         window.closeSettingsModal = closeSettingsModal;
         window.saveApiKeyFromSettings = saveApiKeyFromSettings;
@@ -5714,7 +5643,6 @@ window.speakCard = speakCard;
         window.deleteCurrentCategory = deleteCurrentCategory;
         window.resetCurrentLangMemory = resetCurrentLangMemory;
         window.resetCurrentLangData = resetCurrentLangData;
-        window.resetGlobalProgress = resetGlobalProgress;
         window.flushPendingBeforeReload = async () => {
             savePendingUpdates();
             await Promise.allSettled([flushDirtyWords(), flushUserStats()]);

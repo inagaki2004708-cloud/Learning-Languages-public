@@ -947,7 +947,7 @@
                     <button type="button" class="btn btn-danger js-reset-btn" onclick="resetCurrentLangData()">言語データを全削除（現在の言語）</button>
                     <button type="button" class="btn btn-secondary text-danger js-reset-btn" onclick="resetGlobalProgress()">BP・連続記録をリセット（全言語共通）</button>
                 </div>
-                <p class="settings-note">※初期化はクラウド上のデータにも反映され、元に戻せません。必要な場合は先に「JSON書出」でバックアップしてください。英語を全削除した場合、「TOEIC初級」は自動では再登録されません。</p>
+                <p class="settings-note">※初期化はクラウド上のデータにも反映され、元に戻せません。必要な場合は先に「JSON書出」でバックアップしてください。</p>
             </div>
 
             <div class="settings-section">
@@ -3553,7 +3553,7 @@ async function resetCurrentCategory() {
                     syncCatKeys();
                 } catch (e) {
                     markQuotaBlocked(e);
-                    console.warn("デフォルトTOEIC初級データの初期登録に失敗しました:", e);
+                    console.warn("デフォルトデータの初期登録に失敗しました:", e);
                 } finally {
                     if (enSeedInFlight?.key === reqKey) {
                         enSeedInFlight = null;
